@@ -9,10 +9,11 @@ import { jsonValueSchema, pagedTemplatesSchema } from "../lib/schemas.js";
 import { execute } from "../mcp/result.js";
 import {
   destructive,
-  idempotentWrite,
+  destructiveOnce,
   readOnly,
   register as registerSharedTool,
   write,
+  type ToolAnnotations,
 } from "./register.js";
 
 const idSchema = z.string().uuid();
@@ -74,7 +75,7 @@ const register = (
   name: string,
   description: string,
   inputSchema: Record<string, z.ZodTypeAny>,
-  annotations: typeof readOnly,
+  annotations: ToolAnnotations,
   handler: (input: Record<string, unknown>) => Promise<unknown>,
 ): void => {
   registerSharedTool(server, name, description, inputSchema, annotations, handler, {
@@ -253,7 +254,7 @@ export const registerOperatorTools = (server: McpServer): void => {
       description: z.string().trim().min(1).max(255),
       externalId: z.string().trim().min(1).max(100).optional(),
     },
-    idempotentWrite,
+    destructiveOnce,
     async (input) =>
       execute(async () => {
         const externalId =
@@ -284,7 +285,7 @@ export const registerOperatorTools = (server: McpServer): void => {
       externalId: z.string().trim().min(1).max(100).optional(),
       allowNegative: z.boolean().default(false),
     },
-    idempotentWrite,
+    destructiveOnce,
     async (input) =>
       execute(async () => {
         const externalId =

@@ -8,7 +8,7 @@ import { messageSchema, pagedTemplatesSchema, templateStatusSchema } from "../li
 import { windowStatusSchema } from "../lib/schemas.js";
 import { execute } from "../mcp/result.js";
 import { uiResourceUri } from "../ui/resources.js";
-import { readOnly, register, write } from "./register.js";
+import { messageSend, readOnly, register } from "./register.js";
 
 const WINDOW_CLOSED_CODE = "CONVERSATION_WINDOW_CLOSED";
 const APPROVED_STATUS = "APPROVED";
@@ -86,11 +86,19 @@ const sendOne = async (input: SendInput, label: string) => {
   }
 };
 
-const registerSendWhatsapp = (server: McpServer): void => {
+const SEND_DESCRIPTION =
+  "Send one WhatsApp message to one person. Pass 'to' as a phone in any format or a saved contact name. Pass 'message' for free text (only works inside the 24h window) or 'templateName' + 'variables' for an approved template (works any time). If the window is closed the error lists your approved templates.";
+
+export const sendWhatsappDescription = (broadcastAvailable: boolean): string =>
+  broadcastAvailable
+    ? `${SEND_DESCRIPTION} For many people use broadcast.`
+    : `${SEND_DESCRIPTION} This connector sends to one person per call.`;
+
+const registerSendWhatsapp = (server: McpServer, broadcastAvailable: boolean): void => {
   register(
     server,
     "send_whatsapp",
-    "Send one WhatsApp message to one person. Pass 'to' as a phone in any format or a saved contact name. Pass 'message' for free text (only works inside the 24h window) or 'templateName' + 'variables' for an approved template (works any time). If the window is closed the error lists your approved templates. For many people use broadcast.",
+    sendWhatsappDescription(broadcastAvailable),
     {
       to: recipientInputSchema,
       message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH).optional(),
@@ -99,7 +107,7 @@ const registerSendWhatsapp = (server: McpServer): void => {
       from: e164Schema.optional(),
       idempotencyKey: z.string().uuid().optional(),
     },
-    write,
+    messageSend,
     async (input) =>
       execute(async () => {
         const message = typeof input.message === "string" ? input.message : undefined;
@@ -206,7 +214,10 @@ const registerCheckStatus = (server: McpServer): void => {
   );
 };
 
-export const registerSendTools = (server: McpServer): void => {
-  registerSendWhatsapp(server);
+export const registerSendTools = (
+  server: McpServer,
+  options: { broadcastAvailable?: boolean } = {},
+): void => {
+  registerSendWhatsapp(server, options.broadcastAvailable !== false);
   registerCheckStatus(server);
 };

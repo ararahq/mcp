@@ -34,6 +34,7 @@
     "MCP_RESOURCE_METADATA_URL": "https://mcp.ararahq.com/.well-known/oauth-protected-resource/mcp",
     "MCP_ALLOWED_HOSTS": "mcp.ararahq.com,ararahq-mcp.micasmarques1132.workers.dev,localhost",
     "MCP_ALLOWED_ORIGINS": "https://chatgpt.com,https://claude.ai",
+    "ARARA_TOOL_SURFACE": "public",
     "ARARA_OAUTH_ISSUER": "https://api.ararahq.com/api",
     "ARARA_API_URL": "https://api.ararahq.com/api",
   },

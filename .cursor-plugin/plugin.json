@@ -1,0 +1,13 @@
+{
+  "name": "ararahq",
+  "description": "WhatsApp for Brazilian companies. Send one message, check delivery, and read the reply from Cursor.",
+  "version": "6.1.0",
+  "author": {
+    "name": "AraraHQ",
+    "email": "devs@ararahq.com"
+  },
+  "homepage": "https://docs.ararahq.com/mcp-server",
+  "repository": "https://github.com/ararahq/mcp",
+  "license": "MIT",
+  "keywords": ["whatsapp", "ararahq", "mcp", "brazil"]
+}

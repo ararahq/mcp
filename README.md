@@ -10,6 +10,8 @@ Node.js is the only implementation, OAuth is the authentication boundary, and bo
 
 Nine everyday tools, on purpose. An agent works better with a few actions that accept what a person knows by heart (a name, a phone in any format) and resolve the rest.
 
+The **directory connector** (the hosted server, and any install with `ARARA_TOOL_SURFACE=public`) leaves `broadcast` out and does not register operator tools. Mass send comes back with `ARARA_ENABLE_BROADCAST=true`, without a code change. The table below is the full local list. Stdio keeps that list when `ARARA_TOOL_SURFACE` is unset, so existing local clients do not lose a tool. See [docs/directory-submission](docs/directory-submission/README.md).
+
 | Tool                | What it does                                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `whoami`            | Who is authenticated, which organization sends, plan and wallet balance.                                             |
@@ -36,11 +38,13 @@ Automations (flows that react to a trigger and send on their own) add nine more:
 | `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                     |
 | `manage_automation_hook`    | Regenerate the trigger URL or switch its HMAC signature. Dry run by default; the signing secret is shown once. |
 
-Resources (`arara://organization`, `arara://templates/approved`, `arara://campaigns/recent`, `arara://channels`) give read-only context without a tool call. Prompts `plan_broadcast`, `campaign_review` and `reply_to_responses` package the three everyday flows and always stop for approval before a write.
+Resources (`arara://organization`, `arara://templates/approved`, `arara://campaigns/recent`, `arara://channels`) give read-only context without a tool call. Prompts `plan_broadcast`, `campaign_review` and `reply_to_responses` package the three everyday flows and always stop for approval before a write. `plan_broadcast` is registered only when `broadcast` is.
 
 Every tool returns both human-readable content and stable structured content. Write tools carry MCP safety annotations. Credentials never appear in tool inputs or output.
 
-Operator tools (`create_api_key`, `list_api_keys`, `revoke_api_key`, `list_templates`, `delete_template`, `template_health`, `list_failures`, `get_balance`, `add_credit`, `remove_credit`, `list_transactions`) exist for the AraraHQ team only and are gated server-side by an e-mail allowlist and an admin secret.
+Operator tools (`create_api_key`, `list_api_keys`, `revoke_api_key`, `list_templates`, `delete_template`, `template_health`, `list_failures`, `get_balance`, `add_credit`, `remove_credit`, `list_transactions`) exist for the AraraHQ team only. The full surface registers them, and an e-mail allowlist (`ARARA_OPERATOR_EMAILS`) still refuses every call from anyone else. The directory connector does not register them unless `ARARA_ENABLE_OPERATOR_TOOLS=true`.
+
+Every tool has a human-readable `title`. Hints follow the tool: a WhatsApp send is `destructiveHint: true` and `openWorldHint: true`; a read of the account is `readOnlyHint: true` and `openWorldHint: false`.
 
 ## Panels (MCP Apps)
 
@@ -79,6 +83,12 @@ Configure an MCP client with stdio:
 }
 ```
 
+That block is the full local surface. The directory connector (no mass send, no operator tools) is the same command with `ARARA_TOOL_SURFACE=public`, which is what `.mcp.json`, `mcp.json` and the Cursor deeplink install:
+
+[Add the public connector to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=ararahq&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBhcmFyYWhxL21jcCIsIi0tc3RkaW8iXSwiZW52Ijp7IkFSQVJBX1RPT0xfU1VSRkFDRSI6InB1YmxpYyJ9fQ%3D%3D)
+
+The hosted URL for Claude and ChatGPT is `https://mcp.ararahq.com/mcp` (OAuth). A Cursor install of that remote endpoint is [this deeplink](cursor://anysphere.cursor-deeplink/mcp/install?name=ararahq&config=eyJ1cmwiOiJodHRwczovL21jcC5hcmFyYWhxLmNvbS9tY3AifQ%3D%3D). Browser origins other than claude.ai and chatgpt.com are still refused; desktop clients that omit `Origin` are not.
+
 Useful diagnostics:
 
 ```bash
@@ -91,7 +101,7 @@ npx -y @ararahq/mcp logout
 
 The hosted server uses stateless MCP Streamable HTTP at `POST /mcp`. It accepts OAuth bearer tokens only in the `Authorization` header. Query-string credentials, API-key tool arguments, legacy SSE endpoints, permissive CORS and debug endpoints do not exist.
 
-One Web Standard handler (`src/transports/web.ts`) serves the hosted runtime: host and origin allowlists, the OAuth challenge, the protected resource metadata and the panel assets. The bearer is resolved to an identity once per minute per token (Cache API on Workers; only a token fingerprint and the name and e-mail are stored), and rate limits are counted per authenticated user, not per IP.
+One Web Standard handler (`src/transports/web.ts`) serves the hosted runtime: host and origin allowlists, the OAuth challenge, the protected resource metadata and the panel assets. The bearer is resolved to an identity once per minute per token (Cache API on Workers; only a token fingerprint and the name and e-mail are stored), and rate limits are counted per authenticated user, not per IP. `ARARA_TOOL_SURFACE=public` in `wrangler.jsonc` is the directory tool list. Unset, the hosted fallback is still `public`.
 
 **Cloudflare Workers** is the production target. `wrangler.jsonc` declares the assets binding for the panels, a rate limiter and the public variables; the native keychain module is aliased to a stub so it never enters the bundle. A merge on `main` deploys through `.github/workflows/deploy.yml` once `CLOUDFLARE_API_TOKEN` exists.
 

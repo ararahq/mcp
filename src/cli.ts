@@ -3,8 +3,8 @@ import { API_TIMEOUT_MS, getApiBaseUrl, SERVER_VERSION } from "./config.js";
 import { requestDeviceCode, pollForToken, openBrowser } from "./auth/device-flow.js";
 import { clearToken, loadToken } from "./auth/token-store.js";
 import { identitySchema } from "./lib/schemas.js";
-import { TOOL_NAMES } from "./tools/index.js";
-import { OPERATOR_TOOL_NAMES } from "./tools/operator.js";
+import { exposedToolNames } from "./tools/index.js";
+import { STDIO_SURFACE_FALLBACK, toolProfileFromEnv } from "./tools/surface.js";
 
 const log = (message: string): void => {
   process.stdout.write(`${message}\n`);
@@ -70,8 +70,7 @@ export const runCli = async (command: string): Promise<boolean> => {
     return true;
   }
   if (command === "tools") {
-    TOOL_NAMES.forEach(log);
-    OPERATOR_TOOL_NAMES.forEach(log);
+    exposedToolNames(toolProfileFromEnv(process.env, STDIO_SURFACE_FALLBACK)).forEach(log);
     return true;
   }
   if (command === "--version" || command === "-v") {
