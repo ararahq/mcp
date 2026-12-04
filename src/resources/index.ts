@@ -54,7 +54,7 @@ const registerJsonResource = (
   );
 };
 
-export const registerAllResources = (server: McpServer): void => {
+export const registerAllResources = (server: McpServer, broadcastAvailable = true): void => {
   registerJsonResource(
     server,
     "organization",
@@ -75,7 +75,9 @@ export const registerAllResources = (server: McpServer): void => {
     "approved_templates",
     "arara://templates/approved",
     "Approved templates",
-    "Templates Meta currently allows for sending. Use their names in broadcast and send_whatsapp.",
+    broadcastAvailable
+      ? "Templates Meta currently allows for sending. Use their names in broadcast and send_whatsapp."
+      : "Templates Meta currently allows for sending. Use their names in send_whatsapp.",
     async () => {
       const params = new URLSearchParams({ status: APPROVED_STATUS, size: "100" });
       const templates = await apiRequest(`/v1/templates?${params.toString()}`, {

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.ararahq/mcp",
+  "title": "AraraHQ",
+  "description": "Send WhatsApp, check delivery, and read replies for your company.",
+  "websiteUrl": "https://docs.ararahq.com/mcp-server",
+  "repository": {
+    "url": "https://github.com/ararahq/mcp",
+    "source": "github"
+  },
+  "version": "6.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@ararahq/mcp",
+      "version": "6.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "ARARA_TOOL_SURFACE",
+          "description": "public hides mass send and operator tools. full restores both.",
+          "default": "public",
+          "isRequired": false
+        },
+        {
+          "name": "ARARA_ENABLE_BROADCAST",
+          "description": "true adds the mass-send tool without turning operator tools on.",
+          "isRequired": false
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.ararahq.com/mcp"
+    }
+  ]
+}

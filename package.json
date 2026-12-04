@@ -1,7 +1,8 @@
 {
   "name": "@ararahq/mcp",
-  "version": "6.0.2",
-  "description": "MCP server for the AraraHQ API: WhatsApp broadcasts and campaigns from your AI agent. AraraHQ: WhatsApp for Brazilian companies. Team inbox with AI, campaigns and systems connected through the API.",
+  "version": "6.1.0",
+  "mcpName": "com.ararahq/mcp",
+  "description": "MCP server for the AraraHQ API: WhatsApp messages, campaigns and conversations from your AI agent. AraraHQ: WhatsApp for Brazilian companies. Team inbox with AI, campaigns and systems connected through the API.",
   "main": "build/index.js",
   "bin": {
     "ararahq-mcp": "build/index.js"
@@ -62,6 +63,10 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "qs": "6.17.1"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
