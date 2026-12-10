@@ -15,7 +15,7 @@ import {
   hookSignatureSchema,
   withoutSecrets,
 } from "../lib/automations.js";
-import { AraraError } from "../lib/errors.js";
+import { parseInput } from "../lib/input.js";
 import { execute } from "../mcp/result.js";
 import {
   destructive,
@@ -44,19 +44,6 @@ const SHAPE_GUIDE = [
   'Example: {"name":"Carrinho","trigger":"cart.abandoned","steps":[{"type":"wait","config":{"minutes":30}},{"type":"question","config":{"mode":"template","templateName":"carrinho_lembrete","variables":["{{name}}"],"text":"Ainda quer o pedido?","options":[{"id":"sim","title":"Quero","match":["sim","quero"]},{"id":"nao","title":"Agora nao","match":["nao"]}],"timeoutMinutes":1440},"branches":{"sim":[{"type":"message","config":{"sessionText":"Segue o link: https://loja.example/checkout"}}],"nao":[{"type":"tag","config":{"tag":"sem-interesse"}}],"__timeout":[{"type":"tag","config":{"tag":"sem-resposta"}}]}}]}.',
   "When the API refuses the payload it answers with a sentence saying what to fix; correct the payload and call again.",
 ].join(" ");
-
-const invalidInput = (error: z.ZodError): AraraError => {
-  const details = error.issues
-    .map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`)
-    .join("; ");
-  return new AraraError("INVALID_INPUT", details, 400, false);
-};
-
-const parseInput = <T>(schema: z.ZodType<T, unknown>, input: unknown): T => {
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) throw invalidInput(parsed.error);
-  return parsed.data;
-};
 
 const run = (permission: string, task: () => Promise<{ data: unknown; message: string }>) =>
   execute(async () => {

@@ -38,6 +38,18 @@ Automations (flows that react to a trigger and send on their own) add nine more:
 | `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                     |
 | `manage_automation_hook`    | Regenerate the trigger URL or switch its HMAC signature. Dry run by default; the signing secret is shown once. |
 
+The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change.
+
+| Area                  | Tools                                                                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inbox and attendance  | `list_conversations`, `assign_conversation`, `close_conversation`, `list_attendance_queues`, `save_attendance_queue`, `delete_attendance_queue`, `get_attendance_settings`, `update_attendance_settings` |
+| Appointment reminders | `schedule_reminders`, `list_reminders`, `cancel_reminder`, `get_reminder_rules`, `set_reminder_rules`                                                                                                    |
+| Team                  | `list_team`, `invite_members`, `change_member_role`, `remove_member`, `revoke_invitation`                                                                                                                |
+| Tracked links         | `list_links`, `get_link`, `create_short_link`, `link_audience`                                                                                                                                           |
+| WhatsApp numbers      | `list_numbers`, `connect_own_number`, `request_new_number`, `number_connection_status`, `finish_number_connection`                                                                                       |
+
+Account ownership stays in the dashboard: no tool changes the profile, password or MFA, hands the account over or deletes it, and the API refuses those routes to agent tokens too. `request_new_number` is marked destructive and open-world because the carrier charges the line when it is reserved. `connect_own_number` returns a Meta sign-up link that a person has to open.
+
 Resources (`arara://organization`, `arara://templates/approved`, `arara://campaigns/recent`, `arara://channels`) give read-only context without a tool call. Prompts `plan_broadcast`, `campaign_review` and `reply_to_responses` package the three everyday flows and always stop for approval before a write. `plan_broadcast` is registered only when `broadcast` is.
 
 Every tool returns both human-readable content and stable structured content. Write tools carry MCP safety annotations. Credentials never appear in tool inputs or output.

@@ -164,7 +164,7 @@ export const withoutSecrets = (automation: Automation): Record<string, unknown> 
   };
 };
 
-const isPermissionRefusal = (error: AraraError): boolean =>
+export const isPermissionRefusal = (error: AraraError): boolean =>
   error.status === FORBIDDEN_STATUS &&
   (error.code === GENERIC_FORBIDDEN_CODE || PERMISSION_CODE_PATTERN.test(error.code));
 

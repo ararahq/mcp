@@ -2,13 +2,18 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { apiRequest } from "../lib/api.js";
 import { balanceSchema, identitySchema, planSchema } from "../lib/schemas.js";
 import { execute } from "../mcp/result.js";
+import { ATTENDANCE_TOOL_NAMES, registerAttendanceTools } from "./attendance.js";
 import { AUTOMATION_TOOL_NAMES, registerAutomationTools } from "./automations.js";
 import { registerCampaignTools } from "./campaigns.js";
 import { registerContactTools } from "./contacts.js";
+import { LINK_TOOL_NAMES, registerLinkTools } from "./links.js";
+import { NUMBER_TOOL_NAMES, registerNumberTools } from "./numbers.js";
 import { OPERATOR_TOOL_NAMES } from "./operator.js";
 import { readOnly, register } from "./register.js";
+import { REMINDER_TOOL_NAMES, registerReminderTools } from "./reminders.js";
 import { registerSendTools } from "./send.js";
 import { FULL_PROFILE, type ToolProfile } from "./surface.js";
+import { TEAM_TOOL_NAMES, registerTeamTools } from "./team.js";
 import { registerTemplateTools } from "./templates.js";
 
 export const TOOL_NAMES = [
@@ -22,6 +27,11 @@ export const TOOL_NAMES = [
   "opt_out",
   "read_conversation",
   ...AUTOMATION_TOOL_NAMES,
+  ...ATTENDANCE_TOOL_NAMES,
+  ...REMINDER_TOOL_NAMES,
+  ...TEAM_TOOL_NAMES,
+  ...LINK_TOOL_NAMES,
+  ...NUMBER_TOOL_NAMES,
 ] as const;
 
 const registerWhoami = (server: McpServer): void => {
@@ -54,6 +64,11 @@ export const registerAllTools = (server: McpServer, profile: ToolProfile = FULL_
   registerTemplateTools(server);
   registerContactTools(server);
   registerAutomationTools(server);
+  registerAttendanceTools(server);
+  registerReminderTools(server);
+  registerTeamTools(server);
+  registerLinkTools(server);
+  registerNumberTools(server);
 };
 
 /** Product tools for [profile], plus operator tools when that switch is on. */
