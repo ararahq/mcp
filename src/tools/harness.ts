@@ -3,6 +3,18 @@ import type { MockedFunction } from "vitest";
 import type { apiRequest } from "../lib/api.js";
 import type { ToolHandler } from "./register.js";
 
+export type ToolConfig = {
+  title?: string;
+  description?: string;
+  annotations?: {
+    title?: string;
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+  };
+};
+
 export type ToolResult = {
   isError?: boolean;
   content: Array<{ type: "text"; text: string }>;
@@ -18,16 +30,16 @@ export type ToolResult = {
  * be invoked directly, without a transport.
  */
 export const fakeServer = () => {
-  const tools = new Map<string, ToolHandler>();
+  const tools = new Map<string, { config: ToolConfig; handler: ToolHandler }>();
   const server = {
-    registerTool: (name: string, _meta: unknown, handler: ToolHandler) => {
-      tools.set(name, handler);
+    registerTool: (name: string, config: ToolConfig, handler: ToolHandler) => {
+      tools.set(name, { config, handler });
     },
   } as unknown as McpServer;
   const call = async (name: string, input: Record<string, unknown> = {}): Promise<ToolResult> => {
-    const handler = tools.get(name);
-    if (handler === undefined) throw new Error(`Tool ${name} is not registered.`);
-    return (await handler(input)) as ToolResult;
+    const tool = tools.get(name);
+    if (tool === undefined) throw new Error(`Tool ${name} is not registered.`);
+    return (await tool.handler(input)) as ToolResult;
   };
   return { server, tools, call };
 };

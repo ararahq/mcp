@@ -1,18 +1,24 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { FULL_PROFILE, type ToolProfile } from "../tools/surface.js";
 
 const prompt = (text: string) => ({
   messages: [{ role: "user" as const, content: { type: "text" as const, text } }],
 });
 
-export const registerAllPrompts = (server: McpServer): void => {
-  server.registerPrompt(
-    "plan_broadcast",
-    { description: "Prepare a broadcast and ask for approval before sending." },
-    () =>
-      prompt(
-        "Call whoami to confirm the organization and balance. Read arara://templates/approved and pick the template that fits the goal, or propose one with create_template if none fits. Call broadcast in its default dry-run mode to render the message, resolve the audience and estimate the cost, and show that preview. Only call broadcast with dryRun=false after the user explicitly approves.",
-      ),
-  );
+export const registerAllPrompts = (
+  server: McpServer,
+  profile: ToolProfile = FULL_PROFILE,
+): void => {
+  if (profile.broadcast) {
+    server.registerPrompt(
+      "plan_broadcast",
+      { description: "Prepare a broadcast and ask for approval before sending." },
+      () =>
+        prompt(
+          "Call whoami to confirm the organization and balance. Read arara://templates/approved and pick the template that fits the goal, or propose one with create_template if none fits. Call broadcast in its default dry-run mode to render the message, resolve the audience and estimate the cost, and show that preview. Only call broadcast with dryRun=false after the user explicitly approves.",
+        ),
+    );
+  }
   server.registerPrompt(
     "campaign_review",
     { description: "Read the results of a campaign and say what to do next." },

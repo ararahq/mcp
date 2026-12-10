@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ararahq": {
+      "command": "npx",
+      "args": ["-y", "@ararahq/mcp", "--stdio"],
+      "env": {
+        "ARARA_TOOL_SURFACE": "public"
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { FULL_PROFILE, type ToolProfile } from "../tools/surface.js";
 
 /** MIME type hosts use to recognise an MCP Apps panel resource. */
 export const RESOURCE_MIME_TYPE = "text/html;profile=mcp-app";
@@ -15,8 +16,13 @@ export type PanelLoader = (panel: UiPanel) => Promise<string>;
 
 export const uiResourceUri = (panel: UiPanel): string => `ui://arara/${panel}.html`;
 
-export const registerUiResources = (server: McpServer, loadPanel: PanelLoader): void => {
+export const registerUiResources = (
+  server: McpServer,
+  loadPanel: PanelLoader,
+  profile: ToolProfile = FULL_PROFILE,
+): void => {
   for (const [panel, description] of Object.entries(UI_PANELS) as Array<[UiPanel, string]>) {
+    if (panel === "broadcast" && !profile.broadcast) continue;
     const uri = uiResourceUri(panel);
     server.registerResource(
       `ui_${panel}`,

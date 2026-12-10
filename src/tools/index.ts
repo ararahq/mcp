@@ -5,8 +5,10 @@ import { execute } from "../mcp/result.js";
 import { AUTOMATION_TOOL_NAMES, registerAutomationTools } from "./automations.js";
 import { registerCampaignTools } from "./campaigns.js";
 import { registerContactTools } from "./contacts.js";
+import { OPERATOR_TOOL_NAMES } from "./operator.js";
 import { readOnly, register } from "./register.js";
 import { registerSendTools } from "./send.js";
+import { FULL_PROFILE, type ToolProfile } from "./surface.js";
 import { registerTemplateTools } from "./templates.js";
 
 export const TOOL_NAMES = [
@@ -26,7 +28,7 @@ const registerWhoami = (server: McpServer): void => {
   register(
     server,
     "whoami",
-    "Confirm who is authenticated, which organization will send, the current plan and the wallet balance. Call it before the first broadcast of a session.",
+    "Confirm who is authenticated, which organization will send, the current plan and the wallet balance. Call it before the first send of a session.",
     {},
     readOnly,
     async () =>
@@ -45,11 +47,19 @@ const registerWhoami = (server: McpServer): void => {
   );
 };
 
-export const registerAllTools = (server: McpServer): void => {
+export const registerAllTools = (server: McpServer, profile: ToolProfile = FULL_PROFILE): void => {
   registerWhoami(server);
-  registerSendTools(server);
-  registerCampaignTools(server);
+  registerSendTools(server, { broadcastAvailable: profile.broadcast });
+  registerCampaignTools(server, { broadcast: profile.broadcast });
   registerTemplateTools(server);
   registerContactTools(server);
   registerAutomationTools(server);
+};
+
+/** Product tools for [profile], plus operator tools when that switch is on. */
+export const exposedToolNames = (profile: ToolProfile): string[] => {
+  const product = profile.broadcast
+    ? [...TOOL_NAMES]
+    : TOOL_NAMES.filter((name) => name !== "broadcast");
+  return profile.operatorTools ? [...product, ...OPERATOR_TOOL_NAMES] : [...product];
 };

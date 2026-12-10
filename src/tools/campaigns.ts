@@ -16,7 +16,7 @@ import { templateButtonLabels } from "../lib/templates.js";
 import { renderTemplateBody } from "../ui/model/format.js";
 import { uiResourceUri } from "../ui/resources.js";
 import { execute } from "../mcp/result.js";
-import { readOnly, register, write } from "./register.js";
+import { messageSend, readOnly, register } from "./register.js";
 import { e164Schema, recipientInputSchema, variablesSchema } from "./send.js";
 
 const MAX_BROADCAST_RECIPIENTS = 1000;
@@ -217,7 +217,7 @@ const registerBroadcast = (server: McpServer): void => {
       dryRun: z.boolean().default(true),
       idempotencyKey: z.string().uuid().optional(),
     },
-    write,
+    messageSend,
     async (input) =>
       execute(async () =>
         input.dryRun === false ? sendBroadcast(input) : previewBroadcast(input),
@@ -282,7 +282,10 @@ const registerCampaignReport = (server: McpServer): void => {
   );
 };
 
-export const registerCampaignTools = (server: McpServer): void => {
-  registerBroadcast(server);
+export const registerCampaignTools = (
+  server: McpServer,
+  options: { broadcast?: boolean } = {},
+): void => {
+  if (options.broadcast !== false) registerBroadcast(server);
   registerCampaignReport(server);
 };

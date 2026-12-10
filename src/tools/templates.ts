@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiRequest } from "../lib/api.js";
 import { templateSchema } from "../lib/schemas.js";
 import { execute } from "../mcp/result.js";
-import { register, write } from "./register.js";
+import { externalWrite, register } from "./register.js";
 import { e164Schema } from "./send.js";
 
 const MAX_TEMPLATE_NAME = 512;
@@ -39,7 +39,7 @@ const registerCreateTemplate = (server: McpServer): void => {
       samples: z.record(z.string(), z.string()).optional(),
       buttons: z.array(buttonSchema).max(MAX_BUTTONS).optional(),
     },
-    write,
+    externalWrite,
     async (input) =>
       execute(async () => {
         const header =

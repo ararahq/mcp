@@ -2,6 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { runWithAccessToken } from "../auth/context.js";
 import { SERVER_NAME, SERVER_VERSION } from "../config.js";
 import { createServer, type ServerOptions } from "../server/create.js";
+import { HOSTED_SURFACE_FALLBACK, toolProfileFromEnv } from "../tools/surface.js";
 import {
   extractBearer,
   fingerprint,
@@ -77,7 +78,10 @@ const handleMcp = async (request: Request, options: WebHandlerOptions): Promise<
   if (identity === null) return unauthorized(options.policy);
   if (await overBudget(options, identity)) return rateLimited();
 
-  const server = createServer({ loadPanel: options.loadPanel });
+  const server = createServer({
+    loadPanel: options.loadPanel,
+    profile: options.profile ?? toolProfileFromEnv(process.env, HOSTED_SURFACE_FALLBACK),
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({});
   await server.connect(transport);
   return runWithAccessToken(token, () => transport.handleRequest(request));

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { HOSTED_SURFACE_FALLBACK, toolProfileFromEnv } from "./tools/surface.js";
 import { createWebHandler } from "./transports/web.js";
 import {
   IDENTITY_CACHE_TTL_SECONDS,
@@ -67,6 +68,7 @@ export default {
   fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const handler = createWebHandler({
       policy: policyFromEnv(env),
+      profile: toolProfileFromEnv(env, HOSTED_SURFACE_FALLBACK),
       loadPanel: loadPanelFromAssets(env.ASSETS),
       identityCache: edgeIdentityCache((caches as unknown as { default: EdgeCache }).default),
       isRateLimited: rateLimiterFor(env.RATE_LIMITER),

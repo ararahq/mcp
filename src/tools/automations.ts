@@ -17,7 +17,14 @@ import {
 } from "../lib/automations.js";
 import { AraraError } from "../lib/errors.js";
 import { execute } from "../mcp/result.js";
-import { destructive, idempotentWrite, readOnly, register, write } from "./register.js";
+import {
+  destructive,
+  destructiveOnce,
+  destructiveOpen,
+  readOnly,
+  register,
+  write,
+} from "./register.js";
 
 const READ_PERMISSION = "READ";
 const MANAGE_PERMISSION = "AUTOMATIONS_MANAGE";
@@ -149,7 +156,7 @@ const registerUpdateAutomation = (server: McpServer): void => {
     "update_automation",
     `Replace the whole definition of an automation (name, trigger, triggerConfig and steps are all overwritten, so send the complete flow). It does not change whether the automation is active; editing an active one changes what real customers receive, so confirm with the user first. ${SHAPE_GUIDE}`,
     { automationId: idSchema, ...automationDefinitionShape },
-    idempotentWrite,
+    destructive,
     async (input) =>
       run(MANAGE_PERMISSION, async () => {
         const id = parseInput(idSchema, input.automationId);
@@ -195,7 +202,7 @@ const registerSetAutomationActive = (server: McpServer): void => {
     "set_automation_active",
     "Turn an automation on or off. Turning ON makes real, paid WhatsApp messages go out to customers on every trigger, so with active=true it is a dry run by default: it returns the flow and the cost per run for the user to approve, and only activates when called again with dryRun=false. Turning off (active=false) applies immediately and only stops new runs. The plan limits how many automations can be active.",
     { automationId: idSchema, active: z.boolean(), dryRun: z.boolean().default(true) },
-    destructive,
+    destructiveOpen,
     async (input) =>
       run(MANAGE_PERMISSION, async () => {
         const id = parseInput(idSchema, input.automationId);
@@ -300,7 +307,7 @@ const registerManageAutomationHook = (server: McpServer): void => {
     "manage_automation_hook",
     "Security of the trigger URL of a 'webhook' automation. action='regenerate_url' swaps the token (the old URL stops working at once, breaking whatever the user already connected); 'enable_signature' turns on HMAC signing and returns the signing secret ONCE, in this single result; 'disable_signature' turns it off. Dry run by default: it only describes the effect; call again with dryRun=false after the user approves.",
     { automationId: idSchema, action: hookActionSchema, dryRun: z.boolean().default(true) },
-    destructive,
+    destructiveOnce,
     async (input) =>
       run(MANAGE_PERMISSION, async () => {
         const id = parseInput(idSchema, input.automationId);
