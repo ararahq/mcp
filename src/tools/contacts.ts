@@ -88,7 +88,7 @@ const registerReadConversation = (server: McpServer): void => {
   register(
     server,
     "read_conversation",
-    "Read what a person actually wrote: the raw message timeline with one contact, newest first, each line marked as customer or you. Use it to judge a reply before answering with send_whatsapp.",
+    "Read what a person actually wrote: the raw message timeline with one contact, newest first, each line marked as customer or you, with the exact time to the second each one was sent, delivered, read, failed or received (ISO-8601 UTC in times). Use it to judge a reply before answering with send_whatsapp.",
     {
       to: recipientInputSchema,
       limit: z

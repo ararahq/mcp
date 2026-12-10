@@ -12,17 +12,17 @@ Nine everyday tools, on purpose. An agent works better with a few actions that a
 
 The **directory connector** (the hosted server, and any install with `ARARA_TOOL_SURFACE=public`) leaves `broadcast` out and does not register operator tools. Mass send comes back with `ARARA_ENABLE_BROADCAST=true`, without a code change. The table below is the full local list. Stdio keeps that list when `ARARA_TOOL_SURFACE` is unset, so existing local clients do not lose a tool. See [docs/directory-submission](docs/directory-submission/README.md).
 
-| Tool                | What it does                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `whoami`            | Who is authenticated, which organization sends, plan and wallet balance.                                             |
-| `send_whatsapp`     | One message to one person: free text inside the 24h window, or an approved template with variables any time.         |
-| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), A/B and scheduling. |
-| `campaign_report`   | Recent campaigns, or the full report of one: sent, delivered, read, clicked, replied, converted, blocked, cost.      |
-| `check_status`      | Did it arrive? Is the 24h window open? Was the template approved?                                                    |
-| `create_template`   | Submit a template for Meta approval, with header, footer, samples and up to 2 buttons.                               |
-| `save_contacts`     | Create or update up to 1000 contacts so you can message by name.                                                     |
-| `opt_out`           | Record that someone asked to stop. Every later send to them is blocked.                                              |
-| `read_conversation` | The raw message timeline with one person, newest first, so you can judge a reply before answering.                   |
+| Tool                | What it does                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `whoami`            | Who is authenticated, which organization sends, plan and wallet balance.                                              |
+| `send_whatsapp`     | One message to one person: free text inside the 24h window, or an approved template with variables any time.          |
+| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), A/B and scheduling.  |
+| `campaign_report`   | Recent campaigns, or the full report of one: sent, delivered, read, clicked, replied, converted, blocked, cost.       |
+| `check_status`      | Did it arrive, and at what second was it sent, delivered and read? Is the 24h window open? Was the template approved? |
+| `create_template`   | Submit a template for Meta approval, with header, footer, samples and up to 2 buttons.                                |
+| `save_contacts`     | Create or update up to 1000 contacts so you can message by name.                                                      |
+| `opt_out`           | Record that someone asked to stop. Every later send to them is blocked.                                               |
+| `read_conversation` | The raw message timeline with one person, newest first, with the exact time of each send, delivery and read.          |
 
 Automations (flows that react to a trigger and send on their own) add nine more:
 
@@ -37,6 +37,18 @@ Automations (flows that react to a trigger and send on their own) add nine more:
 | `delete_automation`         | Permanently delete a flow. Dry run by default.                                                                 |
 | `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                     |
 | `manage_automation_hook`    | Regenerate the trigger URL or switch its HMAC signature. Dry run by default; the signing secret is shown once. |
+
+The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change.
+
+| Area                  | Tools                                                                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inbox and attendance  | `list_conversations`, `assign_conversation`, `close_conversation`, `list_attendance_queues`, `save_attendance_queue`, `delete_attendance_queue`, `get_attendance_settings`, `update_attendance_settings` |
+| Appointment reminders | `schedule_reminders`, `list_reminders`, `cancel_reminder`, `get_reminder_rules`, `set_reminder_rules`                                                                                                    |
+| Team                  | `list_team`, `invite_members`, `change_member_role`, `remove_member`, `revoke_invitation`                                                                                                                |
+| Tracked links         | `list_links`, `get_link`, `create_short_link`, `link_audience`                                                                                                                                           |
+| WhatsApp numbers      | `list_numbers`, `connect_own_number`, `request_new_number`, `number_connection_status`, `finish_number_connection`                                                                                       |
+
+Account ownership stays in the dashboard: no tool changes the profile, password or MFA, hands the account over or deletes it, and the API refuses those routes to agent tokens too. `request_new_number` is marked destructive and open-world because the carrier charges the line when it is reserved. `connect_own_number` returns a Meta sign-up link that a person has to open.
 
 Resources (`arara://organization`, `arara://templates/approved`, `arara://campaigns/recent`, `arara://channels`) give read-only context without a tool call. Prompts `plan_broadcast`, `campaign_review` and `reply_to_responses` package the three everyday flows and always stop for approval before a write. `plan_broadcast` is registered only when `broadcast` is.
 
