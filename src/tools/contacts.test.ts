@@ -50,6 +50,7 @@ describe("contact tools", () => {
           status: "read",
           templateName: "promo",
           createdAt: "2026-09-12T09:00:00Z",
+          times: { sentAt: "2026-09-12T09:00:01Z", readAt: "2026-09-12T09:30:00Z" },
         },
       ],
     });
@@ -59,5 +60,8 @@ describe("contact tools", () => {
       expect.anything(),
     );
     expect(result.content[0]?.text).toContain("1 from the customer");
+    expect(result.structuredContent.data).toMatchObject({
+      messages: [{}, { times: { readAt: "2026-09-12T09:30:00Z" } }],
+    });
   });
 });

@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { apiRequest } from "../lib/api.js";
 import { AraraError, toAraraError } from "../lib/errors.js";
+import { describeMessageTimes } from "../lib/message-times.js";
 import { E164_PATTERN, recipientLabel, resolveRecipient } from "../lib/recipients.js";
 import { messageSchema, pagedTemplatesSchema, templateStatusSchema } from "../lib/schemas.js";
 import { windowStatusSchema } from "../lib/schemas.js";
@@ -148,7 +149,11 @@ const checkMessage = async (messageId: string) => {
   const data = await apiRequest(`/v1/messages/${encodeURIComponent(messageId)}`, {
     schema: messageSchema,
   });
-  return { data, message: `Message ${messageId}: ${data.status}.` };
+  const times = describeMessageTimes(data.times);
+  return {
+    data,
+    message: `Message ${messageId}: ${data.status}.${times ? ` Times: ${times}.` : ""}`,
+  };
 };
 
 const checkTemplate = async (templateId: string) => {
@@ -185,7 +190,7 @@ const registerCheckStatus = (server: McpServer): void => {
   register(
     server,
     "check_status",
-    "Answer 'did it arrive?', 'can I text them now?' and 'was my template approved?'. Pass exactly one of: 'to' (phone or contact name, returns whether the 24h window is open), 'messageId' (the id returned by send_whatsapp; delivery status and cost) or 'templateId' (Meta approval status with the rejection reason).",
+    "Answer 'did it arrive?', 'can I text them now?' and 'was my template approved?'. Pass exactly one of: 'to' (phone or contact name, returns whether the 24h window is open), 'messageId' (the id returned by send_whatsapp; delivery status, cost, and the exact time to the second it was requested, sent, delivered, read or failed: ISO-8601 UTC in data.times, Brasília time in the text) or 'templateId' (Meta approval status with the rejection reason).",
     {
       to: recipientInputSchema.optional(),
       messageId: z.string().trim().min(1).optional(),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { messageTimesSchema } from "./message-times.js";
 
 export const jsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
   z.union([
@@ -58,6 +59,7 @@ export const messageSchema = z
     receiver: z.string(),
     cost: z.number().nullable().optional(),
     reason: z.string().nullable().optional(),
+    times: messageTimesSchema.nullable().optional(),
   })
   .passthrough();
 
@@ -103,6 +105,7 @@ export const conversationMessageSchema = z
     templateName: z.string().nullable().optional(),
     body: z.string().nullable().optional(),
     createdAt: z.string(),
+    times: messageTimesSchema.nullable().optional(),
   })
   .passthrough();
 export const conversationSchema = z

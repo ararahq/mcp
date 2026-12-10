@@ -141,6 +141,28 @@ describe("check_status", () => {
     expect(result.content[0]?.text).toContain("Entregue");
   });
 
+  it("reports send, delivery and read times to the second in Brasília time", async () => {
+    const times = {
+      createdAt: "2026-12-10T13:42:20Z",
+      sentAt: "2026-12-10T13:42:21Z",
+      deliveredAt: "2026-12-10T13:42:23Z",
+      readAt: "2026-12-10T13:50:05Z",
+      failedAt: null,
+      receivedAt: null,
+    };
+    respondWith(mockedApi, { ...accepted, status: "READ", times });
+    const result = await call("check_status", { messageId: "m1" });
+    expect(result.content[0]?.text).toContain("sent 10/12/2026 10:42:21");
+    expect(result.content[0]?.text).toContain("read 10/12/2026 10:50:05");
+    expect(result.structuredContent.data).toMatchObject({ times });
+  });
+
+  it("still answers when the API sends no times", async () => {
+    respondWith(mockedApi, { ...accepted, status: "SENT" });
+    const result = await call("check_status", { messageId: "m1" });
+    expect(result.content[0]?.text).toBe("Message m1: SENT.");
+  });
+
   it("reports template approval with the rejection reason", async () => {
     respondWith(mockedApi, { status: "REJECTED", rejectionReason: "só variável" });
     const result = await call("check_status", {
