@@ -16,7 +16,7 @@ The **directory connector** (the hosted server, and any install with `ARARA_TOOL
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `whoami`            | Who is authenticated, which organization sends, plan and wallet balance.                                              |
 | `send_whatsapp`     | One message to one person: free text inside the 24h window, or an approved template with variables any time.          |
-| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), A/B and scheduling.  |
+| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), and scheduling.      |
 | `campaign_report`   | Recent campaigns, or the full report of one: sent, delivered, read, clicked, replied, converted, blocked, cost.       |
 | `check_status`      | Did it arrive, and at what second was it sent, delivered and read? Is the 24h window open? Was the template approved? |
 | `create_template`   | Submit a template for Meta approval, with header, footer, samples and up to 2 buttons.                                |
@@ -24,19 +24,18 @@ The **directory connector** (the hosted server, and any install with `ARARA_TOOL
 | `opt_out`           | Record that someone asked to stop. Every later send to them is blocked.                                               |
 | `read_conversation` | The raw message timeline with one person, newest first, with the exact time of each send, delivery and read.          |
 
-Automations (flows that react to a trigger and send on their own) add nine more:
+Automations (flows that react to a trigger and send on their own) add eight more:
 
-| Tool                        | What it does                                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `list_automations`          | Every automation with trigger, steps, active state, cost per run and run stats. Trigger URLs are left out.     |
-| `get_automation`            | One automation in full, including its trigger URLs, which are secrets for the user's own system.               |
-| `list_automation_templates` | Approved templates a step may use, with unit price and charge button, plus the price of a session message.     |
-| `create_automation`         | Create a flow (message, wait, condition, tag, question, wait_payment). Always born inactive; never activates.  |
-| `update_automation`         | Replace the whole definition of a flow. Does not change whether it is active.                                  |
-| `set_automation_active`     | Turn a flow on or off. Turning on is a dry run by default: flow and cost first, `dryRun=false` to go live.     |
-| `delete_automation`         | Permanently delete a flow. Dry run by default.                                                                 |
-| `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                     |
-| `manage_automation_hook`    | Regenerate the trigger URL or switch its HMAC signature. Dry run by default; the signing secret is shown once. |
+| Tool                        | What it does                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `list_automations`          | Every automation with trigger, steps, active state, cost per run and run stats.                               |
+| `get_automation`            | One automation in full.                                                                                       |
+| `list_automation_templates` | Approved templates a step may use, with unit price and charge button, plus the price of a session message.    |
+| `create_automation`         | Create a flow (message, wait, condition, tag, question, wait_payment). Always born inactive; never activates. |
+| `update_automation`         | Replace the whole definition of a flow. Does not change whether it is active.                                 |
+| `set_automation_active`     | Turn a flow on or off. Turning on is a dry run by default: flow and cost first, `dryRun=false` to go live.    |
+| `delete_automation`         | Permanently delete a flow. Dry run by default.                                                                |
+| `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                    |
 
 The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change.
 
@@ -138,7 +137,7 @@ AraraHQ currently issues installed-client OAuth tokens through its device author
 - `broadcast` never drops recipients silently: names that do not resolve are returned next to the campaign id.
 - Message acceptance means queued, not delivered. Delivery is checked with `check_status`.
 - Every mutating call carries an `Idempotency-Key`, so retries are safe.
-- `set_automation_active` (when turning on), `delete_automation` and `manage_automation_hook` follow the same dry-run contract as `broadcast`: nothing happens until `dryRun` is false. `create_automation` cannot activate a flow.
+- `set_automation_active` (when turning on) and `delete_automation` follow the same dry-run contract as `broadcast`: nothing happens until `dryRun` is false. `create_automation` cannot activate a flow.
 - Automation payloads are checked locally for shape (lowercase wire values, step types, at most two branching levels); business rules stay with the API, whose refusal sentence is returned as is. A bare 403 becomes `AUTOMATIONS_PERMISSION_REQUIRED` with where to enable the permission.
 - `broadcast` is a dry run unless `dryRun` is false. The preview resolves names, renders the template with the first contact's variables and calls the cost estimator, so approval happens with the real numbers.
 
@@ -153,7 +152,7 @@ npm pack --dry-run
 
 The npm package runs over stdio. Streamable HTTP is the hosted Worker (`npm run cf:dev` locally). Override the API only for controlled environments with `ARARA_API_URL`.
 
-The former unscoped package `ararahq-mcp` is the frozen v4 distribution. Version 5 was an Atendimento-oriented rewrite that never matched the product; version 6 is the broadcast-first server described here.
+The former unscoped package `ararahq-mcp` is the frozen v4 distribution. Version 5 was an Atendimento-oriented rewrite that never matched the product; version 6 introduced the broadcast-first server described here.
 
 ## Security
 
@@ -162,7 +161,7 @@ The former unscoped package `ararahq-mcp` is the frozen v4 distribution. Version
 - Retries are limited to safe methods or requests carrying an idempotency key and honor `Retry-After`.
 - All consumed API payloads are validated before fields are used.
 - Hosted requests are rate-limited and checked against explicit host and origin allowlists.
-- Automation trigger URLs carry a token and are returned only by `get_automation`; the hook signing secret appears once, in the structured result of the call that enables it, never in text content.
+- Automation trigger URLs carry a token and are never returned by any tool.
 - No telemetry is collected by this package.
 
 Report vulnerabilities privately to `security@ararahq.com`.

@@ -127,7 +127,6 @@ export const automationSchema = z
   })
   .passthrough();
 export const automationsSchema = z.array(automationSchema);
-export const hookSignatureSchema = hookSchema.extend({ secret: z.string().nullable().optional() });
 export const automationTemplateOptionsSchema = z.array(
   z
     .object({
@@ -150,7 +149,7 @@ export type Automation = z.infer<typeof automationSchema>;
 
 /**
  * The trigger URLs carry a token, so they are credentials. Every tool output goes
- * through here except get_automation, which is the one place that hands them over.
+ * through here.
  */
 export const withoutSecrets = (automation: Automation): Record<string, unknown> => {
   const { webhookUrl, hook, ...rest } = automation;

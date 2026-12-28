@@ -11,7 +11,6 @@ const ID = "2f1e0b7a-1b2c-4d3e-9f00-000000000001";
 const RUN_ID = "2f1e0b7a-1b2c-4d3e-9f00-000000000002";
 const HOOK_URL = "https://api.ararahq.com/v1/automation-hooks/tok_hook";
 const WEBHOOK_URL = "https://api.ararahq.com/webhooks/recovery/tok_recovery";
-const SIGNING_SECRET = "whsec_shown_once";
 
 const automation = (overrides: Record<string, unknown> = {}) => ({
   id: ID,
@@ -96,13 +95,12 @@ describe("list_automations", () => {
 });
 
 describe("get_automation", () => {
-  it("is the one read that hands over the trigger urls, flagged as secrets", async () => {
+  it("reads a webhook automation without any trigger url", async () => {
     respondWith(mockedApi, automation());
     const result = await call("get_automation", { automationId: ID });
     expect(mockedApi).toHaveBeenCalledWith(`/v1/automations/${ID}`, expect.anything());
-    expect(result.structuredContent.data).toMatchObject({ hook: { url: HOOK_URL } });
-    expect(result.content[0]?.text).toContain("secrets");
-    expect(result.content[0]?.text).not.toContain("tok_");
+    expect(result.structuredContent.data).toMatchObject({ trigger: "webhook" });
+    expect(serialized(result)).not.toContain("tok_");
   });
 
   it("rejects an id that is not a uuid before calling the api", async () => {
@@ -314,76 +312,5 @@ describe("list_automation_runs", () => {
     const result = await call("list_automation_runs", { automationId: ID, size: 1000 });
     expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");
     expect(mockedApi).not.toHaveBeenCalled();
-  });
-});
-
-describe("manage_automation_hook", () => {
-  it("previews by default without touching the api", async () => {
-    const result = await call("manage_automation_hook", {
-      automationId: ID,
-      action: "regenerate_url",
-    });
-    expect(mockedApi).not.toHaveBeenCalled();
-    expect(result.structuredContent.data).toMatchObject({ preview: true });
-  });
-
-  it("regenerates without echoing the new url", async () => {
-    respondWith(mockedApi, { url: HOOK_URL, signatureEnabled: false, hasSecret: false });
-    const result = await call("manage_automation_hook", {
-      automationId: ID,
-      action: "regenerate_url",
-      dryRun: false,
-    });
-    expect(mockedApi).toHaveBeenCalledWith(
-      `/v1/automations/${ID}/hook/regenerate`,
-      expect.objectContaining({ method: "POST" }),
-    );
-    expect(serialized(result)).not.toContain("tok_");
-  });
-
-  it("returns the signing secret once when enabling, outside the text content", async () => {
-    respondWith(mockedApi, {
-      url: HOOK_URL,
-      signatureEnabled: true,
-      hasSecret: true,
-      secret: SIGNING_SECRET,
-    });
-    const result = await call("manage_automation_hook", {
-      automationId: ID,
-      action: "enable_signature",
-      dryRun: false,
-    });
-    expect(mockedApi).toHaveBeenCalledWith(
-      `/v1/automations/${ID}/hook/signature`,
-      expect.objectContaining({ method: "PUT", body: { enabled: true } }),
-    );
-    expect(result.structuredContent.data).toEqual({
-      signatureEnabled: true,
-      hasSecret: true,
-      secret: SIGNING_SECRET,
-    });
-    expect(result.content[0]?.text).toContain("SHOWN ONCE");
-    expect(result.content[0]?.text).not.toContain(SIGNING_SECRET);
-  });
-
-  it("never returns a secret or url when disabling", async () => {
-    respondWith(mockedApi, {
-      url: HOOK_URL,
-      signatureEnabled: false,
-      hasSecret: false,
-      secret: SIGNING_SECRET,
-    });
-    const result = await call("manage_automation_hook", {
-      automationId: ID,
-      action: "disable_signature",
-      dryRun: false,
-    });
-    expect(serialized(result)).not.toContain(SIGNING_SECRET);
-    expect(serialized(result)).not.toContain("tok_");
-  });
-
-  it("rejects an unknown action", async () => {
-    const result = await call("manage_automation_hook", { automationId: ID, action: "rotate" });
-    expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");
   });
 });

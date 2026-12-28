@@ -20,7 +20,6 @@ export const TOOL_TITLES = {
   set_automation_active: "Turn an automation on or off",
   delete_automation: "Delete an automation",
   list_automation_runs: "List automation runs",
-  manage_automation_hook: "Manage an automation trigger",
   list_conversations: "List inbox conversations",
   assign_conversation: "Assign a conversation",
   close_conversation: "Close a conversation",
