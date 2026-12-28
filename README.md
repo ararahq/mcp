@@ -152,7 +152,7 @@ npm pack --dry-run
 
 The npm package runs over stdio. Streamable HTTP is the hosted Worker (`npm run cf:dev` locally). Override the API only for controlled environments with `ARARA_API_URL`.
 
-The former unscoped package `ararahq-mcp` is the frozen v4 distribution. Version 5 was an Atendimento-oriented rewrite that never matched the product; version 6 is the broadcast-first server described here.
+The former unscoped package `ararahq-mcp` is the frozen v4 distribution. Version 5 was an Atendimento-oriented rewrite that never matched the product; version 6 introduced the broadcast-first server described here.
 
 ## Security
 
