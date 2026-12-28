@@ -54,7 +54,7 @@ O servidor já é HTTPS, Streamable HTTP, e responde 401 com o metadata de recur
 - [ ] Sete confirmações da política no último passo. Escalação: mcp-review@anthropic.com.
 - [ ] Entrada típica: Community, depois da varredura automática. Verified só se a Anthropic escalar. Listagem com URL diferente por cliente só publica com o selo Verified. Esta submissão é uma URL só.
 
-Risco conhecido: `set_automation_active`, `delete_automation` e `manage_automation_hook` misturam prévia e execução. Se o portal recusar, tire essas três do recorte público ou separe a prévia. Não foi feito agora para não mudar o contrato de quem já as usa.
+Risco conhecido: `set_automation_active` e `delete_automation` misturam prévia e execução. Se o portal recusar, tire essas duas do recorte público ou separe a prévia. Não foi feito agora para não mudar o contrato de quem já as usa.
 
 ## 5. ChatGPT
 

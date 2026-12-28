@@ -12,19 +12,11 @@ import {
   automationTemplateOptionsSchema,
   emptyResponseSchema,
   explainAutomationError,
-  hookSignatureSchema,
   withoutSecrets,
 } from "../lib/automations.js";
 import { parseInput } from "../lib/input.js";
 import { execute } from "../mcp/result.js";
-import {
-  destructive,
-  destructiveOnce,
-  destructiveOpen,
-  readOnly,
-  register,
-  write,
-} from "./register.js";
+import { destructive, destructiveOpen, readOnly, register, write } from "./register.js";
 
 const READ_PERMISSION = "READ";
 const MANAGE_PERMISSION = "AUTOMATIONS_MANAGE";
@@ -38,7 +30,7 @@ const sizeSchema = z.number().int().min(1).max(MAX_PAGE_SIZE).optional();
 
 const SHAPE_GUIDE = [
   "Shape: {name, trigger, triggerConfig?, steps}. All wire values are lowercase.",
-  "Triggers: webhook, cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired.",
+  "Triggers: cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired.",
   "A step is {type, config, branches?}. Types: message {templateId, variables[]} or {sessionText} ({sessionText, chargeFromRun:true} sends the charge that came with the trigger); wait {minutes}; condition {tag}; tag {tag}; question {mode:'buttons'|'list'|'template', text, buttonText? (list only), options:[{id,title,match[]}], timeoutMinutes, retryText?, templateName?/templateId?/variables? (template mode)} with branches keyed by option id plus '__timeout' and '__other'; wait_payment {timeoutMinutes} with branches 'paid' and 'unpaid'.",
   "Hard rules: at most 2 levels of branching steps (question / wait_payment inside a branch counts as level 2); buttons take up to 3 options with title up to 20 chars; list takes up to 10 options with title up to 24 chars; sessionText and question modes 'buttons'/'list' only reach people inside the 24h WhatsApp window, so the FIRST message to someone outside it must be a template message or a question in 'template' mode. Pick templateId from list_automation_templates.",
   'Example: {"name":"Carrinho","trigger":"cart.abandoned","steps":[{"type":"wait","config":{"minutes":30}},{"type":"question","config":{"mode":"template","templateName":"carrinho_lembrete","variables":["{{name}}"],"text":"Ainda quer o pedido?","options":[{"id":"sim","title":"Quero","match":["sim","quero"]},{"id":"nao","title":"Agora nao","match":["nao"]}],"timeoutMinutes":1440},"branches":{"sim":[{"type":"message","config":{"sessionText":"Segue o link: https://loja.example/checkout"}}],"nao":[{"type":"tag","config":{"tag":"sem-interesse"}}],"__timeout":[{"type":"tag","config":{"tag":"sem-resposta"}}]}}]}.',
@@ -58,7 +50,7 @@ const registerListAutomations = (server: McpServer): void => {
   register(
     server,
     "list_automations",
-    "List every automation of the organization with trigger, steps, whether it is active, cost per run in BRL and run stats (last 30 days, in flight, completed, stopped). Trigger URLs are credentials and are left out here; use get_automation for them.",
+    "List every automation of the organization with trigger, steps, whether it is active, cost per run in BRL and run stats (last 30 days, in flight, completed, stopped).",
     {},
     readOnly,
     async () =>
@@ -77,7 +69,7 @@ const registerGetAutomation = (server: McpServer): void => {
   register(
     server,
     "get_automation",
-    "Full detail of one automation, including its trigger URLs ('hook.url' and 'webhookUrl'). Those URLs carry a token: they are SECRETS meant to be pasted into the user's own system (store, checkout, n8n). Hand them to the user only when asked, never put them in other tool calls, logs or summaries. The signing secret is never returned here, only 'hasSecret'.",
+    "Full detail of one automation: trigger, steps, whether it is active, cost per run in BRL and run stats.",
     { automationId: idSchema },
     readOnly,
     async (input) =>
@@ -85,8 +77,8 @@ const registerGetAutomation = (server: McpServer): void => {
         const id = parseInput(idSchema, input.automationId);
         const data = await apiRequest(`${BASE_PATH}/${id}`, { schema: automationSchema });
         return {
-          data,
-          message: `Automation '${data.name}' [${data.active ? "active" : "inactive"}], trigger ${data.trigger}, ${String(data.costPerRunBrl)} BRL per run. Trigger URLs in the result are secrets.`,
+          data: withoutSecrets(data),
+          message: `Automation '${data.name}' [${data.active ? "active" : "inactive"}], trigger ${data.trigger}, ${String(data.costPerRunBrl)} BRL per run.`,
         };
       }),
   );
@@ -203,7 +195,7 @@ const previewDelete = async (id: string) => {
   const data = await apiRequest(`${BASE_PATH}/${id}`, { schema: automationSchema });
   return {
     data: { preview: true, automation: withoutSecrets(data) },
-    message: `Preview only, nothing deleted. Deleting '${data.name}' [${data.active ? "active" : "inactive"}] is permanent: the flow, its trigger URL and its runs stop existing. Call delete_automation again with dryRun=false after the user approves.`,
+    message: `Preview only, nothing deleted. Deleting '${data.name}' [${data.active ? "active" : "inactive"}] is permanent: the flow and its runs stop existing. Call delete_automation again with dryRun=false after the user approves.`,
   };
 };
 
@@ -256,62 +248,6 @@ const registerListAutomationRuns = (server: McpServer): void => {
   );
 };
 
-const HOOK_ACTIONS = ["regenerate_url", "enable_signature", "disable_signature"] as const;
-const hookActionSchema = z.enum(HOOK_ACTIONS);
-
-const regenerateHook = async (id: string) => {
-  await apiRequest(`${BASE_PATH}/${id}/hook/regenerate`, {
-    method: "POST",
-    schema: emptyResponseSchema,
-    retry: false,
-  });
-  return {
-    data: { regenerated: true, automationId: id },
-    message:
-      "Trigger URL regenerated; the old URL stopped working. Read the new one with get_automation and hand it to the user.",
-  };
-};
-
-const setHookSignature = async (id: string, enabled: boolean) => {
-  const data = await apiRequest(`${BASE_PATH}/${id}/hook/signature`, {
-    method: "PUT",
-    body: { enabled },
-    schema: hookSignatureSchema,
-    retry: false,
-  });
-  const secret = enabled && typeof data.secret === "string" ? { secret: data.secret } : {};
-  return {
-    data: { signatureEnabled: data.signatureEnabled, hasSecret: data.hasSecret, ...secret },
-    message: enabled
-      ? "Signature enabled. The signing secret in this result is SHOWN ONCE and cannot be read again: give it to the user now so they store it in their system, and do not repeat it anywhere else."
-      : "Signature disabled. Calls to the trigger URL are no longer verified.",
-  };
-};
-
-const registerManageAutomationHook = (server: McpServer): void => {
-  register(
-    server,
-    "manage_automation_hook",
-    "Security of the trigger URL of a 'webhook' automation. action='regenerate_url' swaps the token (the old URL stops working at once, breaking whatever the user already connected); 'enable_signature' turns on HMAC signing and returns the signing secret ONCE, in this single result; 'disable_signature' turns it off. Dry run by default: it only describes the effect; call again with dryRun=false after the user approves.",
-    { automationId: idSchema, action: hookActionSchema, dryRun: z.boolean().default(true) },
-    destructiveOnce,
-    async (input) =>
-      run(MANAGE_PERMISSION, async () => {
-        const id = parseInput(idSchema, input.automationId);
-        const action = parseInput(hookActionSchema, input.action);
-        if (input.dryRun !== false) {
-          return {
-            data: { preview: true, automationId: id, action },
-            message: `Preview only, nothing changed. '${action}' affects the integration the user already connected to this automation. Call again with dryRun=false after the user approves.`,
-          };
-        }
-        return action === "regenerate_url"
-          ? regenerateHook(id)
-          : setHookSignature(id, action === "enable_signature");
-      }),
-  );
-};
-
 export const AUTOMATION_TOOL_NAMES = [
   "list_automations",
   "get_automation",
@@ -321,7 +257,6 @@ export const AUTOMATION_TOOL_NAMES = [
   "set_automation_active",
   "delete_automation",
   "list_automation_runs",
-  "manage_automation_hook",
 ] as const;
 
 export const registerAutomationTools = (server: McpServer): void => {
@@ -333,5 +268,4 @@ export const registerAutomationTools = (server: McpServer): void => {
   registerSetAutomationActive(server);
   registerDeleteAutomation(server);
   registerListAutomationRuns(server);
-  registerManageAutomationHook(server);
 };

@@ -13,6 +13,13 @@ describe("registerAllTools", () => {
     registerAllTools(server);
     expect([...tools.keys()].sort()).toEqual([...TOOL_NAMES].sort());
   });
+
+  it("does not bring back the automation hook tool", () => {
+    const { server, tools } = fakeServer();
+    registerAllTools(server);
+    expect(tools.has("manage_automation_hook")).toBe(false);
+    expect(TOOL_NAMES).not.toContain("manage_automation_hook");
+  });
 });
 
 describe("whoami", () => {
