@@ -16,7 +16,7 @@ The **directory connector** (the hosted server, and any install with `ARARA_TOOL
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `whoami`            | Who is authenticated, which organization sends, plan and wallet balance.                                              |
 | `send_whatsapp`     | One message to one person: free text inside the 24h window, or an approved template with variables any time.          |
-| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), A/B and scheduling.  |
+| `broadcast`         | One approved template to up to 1000 people as a campaign. Dry run by default (preview and cost), and scheduling.      |
 | `campaign_report`   | Recent campaigns, or the full report of one: sent, delivered, read, clicked, replied, converted, blocked, cost.       |
 | `check_status`      | Did it arrive, and at what second was it sent, delivered and read? Is the 24h window open? Was the template approved? |
 | `create_template`   | Submit a template for Meta approval, with header, footer, samples and up to 2 buttons.                                |

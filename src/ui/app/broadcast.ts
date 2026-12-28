@@ -23,8 +23,6 @@ type Preview = {
   totalCost: number;
   unitPrice: number;
   category: string;
-  abTest?:
-    { variantBTemplateName: string; samplePct: number; decisionWindowMinutes: number } | undefined;
   scheduledAt?: string | undefined;
   request: Record<string, unknown>;
 };
@@ -70,7 +68,6 @@ const unresolvedNote = (unresolved: string[]): HTMLElement | null => {
 };
 
 const renderPreview = (panel: Panel, preview: Preview): void => {
-  const ab = preview.abTest;
   const when =
     typeof preview.scheduledAt === "string" ? `agendado ${preview.scheduledAt}` : "agora";
   const approve = h(
@@ -126,19 +123,6 @@ const renderPreview = (panel: Panel, preview: Preview): void => {
           h("p", { class: "k" }, "Custo estimado"),
           h("p", { class: "v accent" }, formatBrl(preview.totalCost)),
         ),
-        ab === undefined
-          ? h(
-              "div",
-              { class: "metric" },
-              h("p", { class: "k" }, "Teste A/B"),
-              h("p", { class: "v" }, "não"),
-            )
-          : h(
-              "div",
-              { class: "metric" },
-              h("p", { class: "k" }, `A/B vs ${ab.variantBTemplateName}`),
-              h("p", { class: "v" }, `${ab.samplePct}% · ${ab.decisionWindowMinutes}min`),
-            ),
       ),
       unresolvedNote(preview.unresolved),
       h(

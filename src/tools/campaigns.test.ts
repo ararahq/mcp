@@ -1,3 +1,4 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "../lib/api.js";
 import { registerCampaignTools } from "./campaigns.js";
@@ -79,29 +80,6 @@ describe("broadcast", () => {
     );
   });
 
-  it("fills A/B defaults and the fixed 50/50 split", async () => {
-    respondWith(mockedApi, created);
-    respondWith(mockedApi, templatePage);
-    await call("broadcast", {
-      templateName: "copy_a",
-      to: ["+5511999998888"],
-      variables: [],
-      abTest: { variantBTemplateName: "copy_b" },
-      scheduledAt: "2026-09-13T12:00:00Z",
-      dryRun: false,
-    });
-    const options = mockedApi.mock.calls[0]?.[1] as { body: Record<string, unknown> };
-    expect(options.body.scheduledAt).toBe("2026-09-13T12:00:00Z");
-    expect(options.body.abTest).toEqual({
-      variantBTemplateName: "copy_b",
-      metric: "CLICKED",
-      samplePct: 20,
-      decisionWindowMinutes: 240,
-      autopilot: true,
-      splitPct: 50,
-    });
-  });
-
   it("reports unresolved names without dropping the send", async () => {
     respondWith(mockedApi, { contacts: [], total: 0 });
     respondWith(mockedApi, created);
@@ -128,6 +106,19 @@ describe("broadcast", () => {
     });
     expect(result.structuredContent.error?.code).toBe("NO_VALID_RECIPIENTS");
     expect(mockedApi).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("broadcast input", () => {
+  it("does not bring back the A/B test option", () => {
+    const schemas: Record<string, unknown>[] = [];
+    registerCampaignTools({
+      registerTool: (_name: string, config: { inputSchema: Record<string, unknown> }) => {
+        schemas.push(config.inputSchema);
+      },
+    } as unknown as McpServer);
+    expect(schemas[0]).toHaveProperty("templateName");
+    expect(schemas[0]).not.toHaveProperty("abTest");
   });
 });
 

@@ -22,10 +22,6 @@ import { e164Schema, recipientInputSchema, variablesSchema } from "./send.js";
 const MAX_BROADCAST_RECIPIENTS = 1000;
 const MAX_UNRESOLVED_LISTED = 10;
 const DEFAULT_CAMPAIGN_PAGE_SIZE = 20;
-const AB_DEFAULT_SAMPLE_PCT = 20;
-const AB_DEFAULT_SPLIT_PCT = 50;
-const AB_DEFAULT_DECISION_MINUTES = 240;
-const AB_DEFAULT_METRIC = "CLICKED";
 
 const idSchema = z.string().uuid();
 const recipientEntrySchema = z.union([
@@ -33,13 +29,6 @@ const recipientEntrySchema = z.union([
   z.object({ to: recipientInputSchema, variables: variablesSchema }),
 ]);
 const recipientsSchema = z.array(recipientEntrySchema).min(1).max(MAX_BROADCAST_RECIPIENTS);
-const abTestSchema = z.object({
-  variantBTemplateName: z.string().trim().min(1),
-  metric: z.enum(["DELIVERED", "READ", "CLICKED", "CONVERTED"]).default(AB_DEFAULT_METRIC),
-  samplePct: z.number().int().min(1).max(99).default(AB_DEFAULT_SAMPLE_PCT),
-  decisionWindowMinutes: z.number().int().min(1).default(AB_DEFAULT_DECISION_MINUTES),
-  autopilot: z.boolean().default(true),
-});
 
 type RecipientEntry = z.infer<typeof recipientEntrySchema>;
 type CampaignContact = { to: string; variables: string[] };
@@ -70,12 +59,6 @@ export const resolveCampaignContacts = async (
 const defaultCampaignName = (): string =>
   `Broadcast ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
 
-const buildAbTest = (raw: unknown): Record<string, unknown> | undefined => {
-  if (raw === undefined) return undefined;
-  const parsed = abTestSchema.parse(raw);
-  return { ...parsed, splitPct: AB_DEFAULT_SPLIT_PCT };
-};
-
 type BroadcastPlan = {
   name: string;
   templateName: string;
@@ -83,7 +66,6 @@ type BroadcastPlan = {
   unresolved: string[];
   sender?: string | undefined;
   scheduledAt?: string | undefined;
-  abTest?: Record<string, unknown> | undefined;
 };
 
 const planBroadcast = async (input: Record<string, unknown>): Promise<BroadcastPlan> => {
@@ -105,7 +87,6 @@ const planBroadcast = async (input: Record<string, unknown>): Promise<BroadcastP
     unresolved,
     sender: typeof input.from === "string" ? input.from : undefined,
     scheduledAt: typeof input.scheduledAt === "string" ? input.scheduledAt : undefined,
-    abTest: buildAbTest(input.abTest),
   };
 };
 
@@ -155,7 +136,6 @@ const previewBroadcast = async (input: Record<string, unknown>) => {
     unresolved: plan.unresolved,
     totalCost: estimate.totalCost,
     unitPrice: estimate.unitPrice,
-    abTest: plan.abTest,
     scheduledAt: plan.scheduledAt,
     request: previewRequest(input),
   };
@@ -178,7 +158,6 @@ const sendBroadcast = async (input: Record<string, unknown>) => {
         contacts: plan.contacts,
         ...(plan.sender === undefined ? {} : { sender: plan.sender }),
         ...(plan.scheduledAt === undefined ? {} : { scheduledAt: plan.scheduledAt }),
-        ...(plan.abTest === undefined ? {} : { abTest: plan.abTest }),
       },
       schema: campaignSchema,
       idempotencyKey,
@@ -205,7 +184,7 @@ const registerBroadcast = (server: McpServer): void => {
   register(
     server,
     "broadcast",
-    "Send an approved template to many people at once (up to 1000) as a campaign. By default it is a dry run: it resolves the audience, renders the message and estimates the cost without sending, so the user can approve. Call again with dryRun=false to send. Each entry in 'to' is a phone or contact name (uses the shared 'variables') or an object {to, variables} for per-person values. Optional 'abTest' runs an A/B test; optional 'scheduledAt' (ISO-8601) schedules instead of sending now. Unresolved recipients are listed, not silently dropped.",
+    "Send an approved template to many people at once (up to 1000) as a campaign. By default it is a dry run: it resolves the audience, renders the message and estimates the cost without sending, so the user can approve. Call again with dryRun=false to send. Each entry in 'to' is a phone or contact name (uses the shared 'variables') or an object {to, variables} for per-person values. Optional 'scheduledAt' (ISO-8601) schedules instead of sending now. Unresolved recipients are listed, not silently dropped.",
     {
       templateName: z.string().trim().min(1),
       to: recipientsSchema,
@@ -213,7 +192,6 @@ const registerBroadcast = (server: McpServer): void => {
       name: z.string().trim().min(1).max(255).optional(),
       from: e164Schema.optional(),
       scheduledAt: z.string().datetime().optional(),
-      abTest: abTestSchema.optional(),
       dryRun: z.boolean().default(true),
       idempotencyKey: z.string().uuid().optional(),
     },
