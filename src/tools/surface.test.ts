@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CRM_TOOL_NAMES, registerCrmTools } from "./crm.js";
 import { fakeServer, type ToolConfig } from "./harness.js";
 import { exposedToolNames, registerAllTools, TOOL_NAMES } from "./index.js";
 import { OPERATOR_TOOL_NAMES, registerOperatorTools } from "./operator.js";
@@ -75,9 +76,10 @@ describe("directory tool metadata", () => {
   const { server, tools } = fakeServer();
   registerAllTools(server, FULL_PROFILE);
   registerOperatorTools(server);
+  registerCrmTools(server);
 
   it("gives every tool a title and explicit boolean hints", () => {
-    const names = [...TOOL_NAMES, ...OPERATOR_TOOL_NAMES];
+    const names = [...TOOL_NAMES, ...OPERATOR_TOOL_NAMES, ...CRM_TOOL_NAMES];
     expect(Object.keys(TOOL_TITLES).sort()).toEqual([...names].sort());
     for (const name of names) {
       expect(name.length).toBeLessThanOrEqual(MAX_TOOL_NAME_LENGTH);
