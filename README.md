@@ -57,6 +57,19 @@ Operator tools (`create_api_key`, `list_api_keys`, `revoke_api_key`, `list_templ
 
 Every tool has a human-readable `title`. Hints follow the tool: a WhatsApp send is `destructiveHint: true` and `openWorldHint: true`; a read of the account is `readOnlyHint: true` and `openWorldHint: false`.
 
+## Sales CRM (AraraHQ team only)
+
+Four tools let someone who sells for AraraHQ work the sales CRM from the conversation. They are registered only when `GET /v1/admin/staff/crm/eu` answers 200 for the signed-in person, so customers never see them; the API also refuses every CRM route to anyone outside the team. If that check fails or takes more than 1.5s, the tools are absent and the rest of the connector is unchanged.
+
+| Tool                 | What it does                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `crm_list_accounts`  | Accounts with owner, stage, situation and next action; filter by text, date or missing next action.        |
+| `crm_get_account`    | One account by name or id: people, next action and recent history.                                         |
+| `crm_set_next_steps` | Set the next action of up to 100 accounts. Dry run by default; without `text` only the date changes.       |
+| `crm_log_activity`   | Record a contact or note on an account, never in the future. It does not recalculate the next action date. |
+
+A name that fits more than one record returns the options. Writes accept an id or the full name. Nothing here deletes, marks as lost, changes owner, values or commission.
+
 ## Panels (MCP Apps)
 
 Four tools ship an interactive panel that hosts with MCP Apps support (Claude Desktop, claude.ai, ChatGPT, VS Code) render inline. Every panel reads the same structured content the text fallback uses, so clients without panel support lose nothing.

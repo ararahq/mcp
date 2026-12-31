@@ -58,6 +58,10 @@ export const TOOL_TITLES = {
   add_credit: "Add wallet credit",
   remove_credit: "Remove wallet credit",
   list_transactions: "List wallet transactions",
+  crm_list_accounts: "List CRM accounts",
+  crm_get_account: "Get a CRM account",
+  crm_set_next_steps: "Set CRM next actions",
+  crm_log_activity: "Log a CRM activity",
 } as const;
 
 export const titleFor = (name: string): string | undefined =>

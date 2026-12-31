@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Sales CRM tools for the AraraHQ team: `crm_list_accounts`, `crm_get_account`, `crm_set_next_steps` and `crm_log_activity`. Customers do not see them.
+
 ## 7.0.0
 
 ### Removed

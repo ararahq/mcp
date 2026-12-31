@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { runWithAccessToken } from "../auth/context.js";
 import { SERVER_NAME, SERVER_VERSION } from "../config.js";
+import { isCrmTeamBearer } from "../lib/crm-team.js";
 import { createServer, type ServerOptions } from "../server/create.js";
 import { HOSTED_SURFACE_FALLBACK, toolProfileFromEnv } from "../tools/surface.js";
 import {
@@ -71,6 +72,26 @@ const overBudget = async (options: WebHandlerOptions, identity: Identity): Promi
   return options.isRateLimited(`user:${await fingerprint(identity.email.toLowerCase())}`);
 };
 
+/**
+ * Only a tool listing or a CRM call needs to know who is on the team, so every other request of a
+ * customer skips the check.
+ */
+const touchesCrm = async (request: Request): Promise<boolean> => {
+  try {
+    const body: unknown = await request.clone().json();
+    return (Array.isArray(body) ? body : [body]).some((message) => {
+      const { method, params } = (message ?? {}) as {
+        method?: unknown;
+        params?: { name?: unknown };
+      };
+      if (method === "tools/list") return true;
+      return method === "tools/call" && String(params?.name).startsWith("crm_");
+    });
+  } catch {
+    return false;
+  }
+};
+
 const handleMcp = async (request: Request, options: WebHandlerOptions): Promise<Response> => {
   const token = extractBearer(request.headers.get("authorization"));
   if (token === null) return unauthorized(options.policy);
@@ -78,7 +99,11 @@ const handleMcp = async (request: Request, options: WebHandlerOptions): Promise<
   if (identity === null) return unauthorized(options.policy);
   if (await overBudget(options, identity)) return rateLimited();
 
+  const crmTeam =
+    (await touchesCrm(request)) && (await runWithAccessToken(token, () => isCrmTeamBearer(token)));
+
   const server = createServer({
+    crmTeam,
     loadPanel: options.loadPanel,
     profile: options.profile ?? toolProfileFromEnv(process.env, HOSTED_SURFACE_FALLBACK),
   });
