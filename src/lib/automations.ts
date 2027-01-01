@@ -2,15 +2,20 @@ import { z } from "zod";
 import { AraraError } from "./errors.js";
 import { jsonValueSchema, paginationSchema } from "./schemas.js";
 
+/** Events the platform observes by itself: the only ones a new flow can start from. */
 export const AUTOMATION_TRIGGERS = [
-  "webhook",
-  "cart.abandoned",
-  "payment.failed",
   "tag.applied",
   "conversation.started",
   "button.replied",
   "charge.paid",
   "charge.expired",
+] as const;
+/** Older flows may still carry these, so editing one keeps working. */
+const EXISTING_TRIGGERS = [
+  "webhook",
+  "cart.abandoned",
+  "payment.failed",
+  "purchase.canceled",
 ] as const;
 export const AUTOMATION_STEP_TYPES = [
   "message",
@@ -21,7 +26,7 @@ export const AUTOMATION_STEP_TYPES = [
   "wait_payment",
 ] as const;
 export const MAX_BRANCHING_LEVELS = 2;
-const MAX_NAME = 255;
+const MAX_NAME = 120;
 const FORBIDDEN_STATUS = 403;
 const GENERIC_FORBIDDEN_CODE = "FORBIDDEN";
 const PERMISSION_CODE_PATTERN = /PERMISSION|SCOPE/;
@@ -108,6 +113,11 @@ export const automationDefinitionShape = {
   steps: automationStepsSchema,
 };
 export const automationDefinitionSchema = z.object(automationDefinitionShape);
+export const automationReplacementShape = {
+  ...automationDefinitionShape,
+  trigger: z.enum([...AUTOMATION_TRIGGERS, ...EXISTING_TRIGGERS]),
+};
+export const automationReplacementSchema = z.object(automationReplacementShape);
 
 const hookSchema = z
   .object({ url: z.string(), signatureEnabled: z.boolean(), hasSecret: z.boolean() })

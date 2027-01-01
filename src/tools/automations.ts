@@ -7,6 +7,8 @@ import {
   automationDefinitionShape,
   automationPageSchema,
   automationPricingSchema,
+  automationReplacementSchema,
+  automationReplacementShape,
   automationSchema,
   automationsSchema,
   automationTemplateOptionsSchema,
@@ -134,12 +136,12 @@ const registerUpdateAutomation = (server: McpServer): void => {
     server,
     "update_automation",
     `Replace the whole definition of an automation (name, trigger, triggerConfig and steps are all overwritten, so send the complete flow). It does not change whether the automation is active; editing an active one changes what real customers receive, so confirm with the user first. ${SHAPE_GUIDE}`,
-    { automationId: idSchema, ...automationDefinitionShape },
+    { automationId: idSchema, ...automationReplacementShape },
     destructive,
     async (input) =>
       run(MANAGE_PERMISSION, async () => {
         const id = parseInput(idSchema, input.automationId);
-        const body = parseInput(automationDefinitionSchema, input);
+        const body = parseInput(automationReplacementSchema, input);
         const data = await apiRequest(`${BASE_PATH}/${id}`, {
           method: "PUT",
           body,
