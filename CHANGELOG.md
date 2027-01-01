@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.1.1
+
+- Updates dependencies (`axios` ^1.23.0 and development tools). No tool changes.
+
 ## 7.1.0
 
 ### Added
