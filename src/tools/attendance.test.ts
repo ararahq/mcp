@@ -78,12 +78,21 @@ describe("attendance tools", () => {
       expect.objectContaining({ method: "POST", body: { name: "Vendas", memberIds: [MEMBER] } }),
     );
 
+    respondWith(mockedApi, { data: [{ id: QUEUE, members: [{ userId: MEMBER, name: "Ana" }] }] });
     respondWith(mockedApi, { id: QUEUE });
     await call("save_attendance_queue", { queueId: QUEUE, name: "Vendas", confidential: true });
     expect(mockedApi).toHaveBeenLastCalledWith(
       `/v1/attendance/queues/${QUEUE}`,
-      expect.objectContaining({ method: "PUT", body: { name: "Vendas", confidential: true } }),
+      expect.objectContaining({
+        method: "PUT",
+        body: { name: "Vendas", memberIds: [MEMBER], confidential: true },
+      }),
     );
+  });
+
+  it("refuses a queue name longer than the API takes", async () => {
+    const result = await call("save_attendance_queue", { name: "x".repeat(61) });
+    expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");
   });
 
   it("deletes a queue", async () => {

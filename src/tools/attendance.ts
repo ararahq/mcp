@@ -32,7 +32,7 @@ export const ATTENDANCE_TOOL_NAMES = [
   "update_attendance_settings",
 ] as const;
 
-const MAX_QUEUE_NAME = 80;
+const MAX_QUEUE_NAME = 60;
 const MAX_SEARCH = 120;
 const MAX_TEXT = 1000;
 const ATTENTION_FILTERS = ["waiting", "mine", "unassigned", "closed"] as const;
@@ -151,19 +151,34 @@ const queueInput = {
   confidential: z.boolean().optional(),
 };
 
+const queueMembersSchema = z.object({
+  data: z.array(
+    z.looseObject({ id: z.string(), members: z.array(z.looseObject({ userId: z.string() })) }),
+  ),
+});
+
+/** A replace without memberIds would leave the queue empty, so the current members are sent back. */
+const currentMemberIds = async (queueId: string): Promise<string[] | undefined> => {
+  const queues = await apiRequest("/v1/attendance/queues", { schema: queueMembersSchema });
+  return queues.data.find((queue) => queue.id === queueId)?.members.map((member) => member.userId);
+};
+
 const registerSaveQueue = (server: McpServer): void => {
   register(
     server,
     "save_attendance_queue",
-    "Create a queue (sector) or, with queueId, replace its name, members and confidentiality. A confidential queue is visible only to its members. Member ids come from list_team.",
+    "Create a queue (sector) or, with queueId, rename it or replace its members and confidentiality; what is left out is kept. A confidential queue is visible only to its members. Member ids come from list_team.",
     queueInput,
     write,
     async (input) =>
       runPanel(async () => {
         const queue = parseInput(z.object(queueInput), input);
+        const memberIds =
+          queue.memberIds ??
+          (queue.queueId === undefined ? undefined : await currentMemberIds(queue.queueId));
         const body = {
           name: queue.name,
-          ...(queue.memberIds === undefined ? {} : { memberIds: queue.memberIds }),
+          ...(memberIds === undefined ? {} : { memberIds }),
           ...(queue.confidential === undefined ? {} : { confidential: queue.confidential }),
         };
         const path =
