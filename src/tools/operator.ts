@@ -28,8 +28,10 @@ export const safeApiKeySchema = z
     id: z.string(),
     name: z.string().optional(),
     prefix: z.string().optional(),
-    last4: z.string().optional(),
-    maskedKey: z.string().optional(),
+    lastFour: z.string().optional(),
+    permissions: z.array(z.string()).optional(),
+    lastUsedAt: z.string().nullable().optional(),
+    expired: z.boolean().optional(),
     scope: z.string().optional(),
     mode: z.string().optional(),
     createdAt: z.string().optional(),
@@ -101,18 +103,18 @@ export const registerOperatorTools = (server: McpServer): void => {
   register(
     server,
     "create_api_key",
-    "Create an API key. The key value is returned ONCE in this response and can never be listed again.",
+    "Create a live API key with scope ADMIN, SEND or READ (there is no test mode). The key value is returned ONCE in this response and can never be listed again.",
     {
       name: z.string().trim().min(1).max(255),
-      mode: z.enum(["LIVE", "TEST"]).default("LIVE"),
-      scope: z.enum(["ADMIN", "SEND_ONLY"]).default("ADMIN"),
+      // SEND_ONLY is the name this tool used before; the API calls it SEND.
+      scope: z.enum(["ADMIN", "SEND", "READ", "SEND_ONLY"]).default("ADMIN"),
     },
     write,
     async (input) =>
       execute(async () => ({
         data: await apiRequest("/v1/api-keys", {
           method: "POST",
-          body: { name: input.name, mode: input.mode, scope: input.scope },
+          body: { name: input.name, scope: input.scope === "SEND_ONLY" ? "SEND" : input.scope },
           schema: anyRecordSchema,
           retry: false,
         }),
@@ -123,7 +125,7 @@ export const registerOperatorTools = (server: McpServer): void => {
   register(
     server,
     "list_api_keys",
-    "List API keys (prefix, last4 and scope only — never the key value).",
+    "List API keys (prefix, last four characters, scope and permissions only — never the key value).",
     {},
     readOnly,
     async () =>
