@@ -37,7 +37,7 @@ Automations (flows that react to a trigger and send on their own) add eight more
 | `delete_automation`         | Permanently delete a flow. Dry run by default.                                                                |
 | `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                    |
 
-The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change.
+The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change. Only a signed-in person can invite, change, remove or revoke in the team, and manage API keys: with an API key, `ADMIN` included, the API refuses these and the team tools answer `SIGN_IN_REQUIRED`.
 
 | Area                  | Tools                                                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

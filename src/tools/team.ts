@@ -2,7 +2,13 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { apiRequest } from "../lib/api.js";
 import { parseInput } from "../lib/input.js";
-import { anyResponseSchema, objectResponseSchema, runPanel, uuidSchema } from "./panel.js";
+import {
+  anyResponseSchema,
+  objectResponseSchema,
+  runPanel,
+  runPersonOnly,
+  uuidSchema,
+} from "./panel.js";
 import { destructive, externalWrite, idempotentWrite, readOnly, register } from "./register.js";
 
 export const TEAM_TOOL_NAMES = [
@@ -42,11 +48,11 @@ const registerInviteMembers = (server: McpServer): void => {
   register(
     server,
     "invite_members",
-    "Invite people to the team by e-mail with one role (ADMIN, SUPERVISOR, DEVELOPER, AGENT or BILLING; AGENT when omitted). Each person gets an e-mail to join. Extra seats may change the bill.",
+    "Invite people to the team by e-mail with one role (ADMIN, SUPERVISOR, DEVELOPER, AGENT or BILLING; AGENT when omitted). Each person gets an e-mail to join. Extra seats may change the bill. Needs a signed-in person (OAuth login); API keys are refused.",
     inviteInput,
     externalWrite,
     async (input) =>
-      runPanel(async () => {
+      runPersonOnly(async () => {
         const invite = parseInput(z.object(inviteInput), input);
         const data = await apiRequest(`${BASE_PATH}/invitations`, {
           method: "POST",
@@ -63,11 +69,11 @@ const registerChangeRole = (server: McpServer): void => {
   register(
     server,
     "change_member_role",
-    "Change a member's role. Transferring ownership is not available here; it stays in the dashboard.",
+    "Change a member's role. Transferring ownership is not available here; it stays in the dashboard. Needs a signed-in person (OAuth login); API keys are refused.",
     { memberId: uuidSchema, role: z.enum(ASSIGNABLE_ROLES) },
     idempotentWrite,
     async (input) =>
-      runPanel(async () => {
+      runPersonOnly(async () => {
         const memberId = parseInput(uuidSchema, input.memberId);
         const role = parseInput(z.enum(ASSIGNABLE_ROLES), input.role);
         const data = await apiRequest(`${BASE_PATH}/members/${memberId}/role`, {
@@ -84,11 +90,11 @@ const registerRemoveMember = (server: McpServer): void => {
   register(
     server,
     "remove_member",
-    "Remove a member from the team. They lose access at once; their conversations go back to nobody.",
+    "Remove a member from the team. They lose access at once; their conversations go back to nobody. Needs a signed-in person (OAuth login); API keys are refused.",
     { memberId: uuidSchema },
     destructive,
     async (input) =>
-      runPanel(async () => {
+      runPersonOnly(async () => {
         const memberId = parseInput(uuidSchema, input.memberId);
         const data = await apiRequest(`${BASE_PATH}/members/${memberId}`, {
           method: "DELETE",
@@ -103,11 +109,11 @@ const registerRevokeInvitation = (server: McpServer): void => {
   register(
     server,
     "revoke_invitation",
-    "Cancel a pending invitation so its link stops working.",
+    "Cancel a pending invitation so its link stops working. Needs a signed-in person (OAuth login); API keys are refused.",
     { invitationId: uuidSchema },
     destructive,
     async (input) =>
-      runPanel(async () => {
+      runPersonOnly(async () => {
         const invitationId = parseInput(uuidSchema, input.invitationId);
         const data = await apiRequest(`${BASE_PATH}/invitations/${invitationId}`, {
           method: "DELETE",

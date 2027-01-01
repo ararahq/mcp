@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Team changes are something only a signed-in person can do. With an API key, `invite_members`, `change_member_role`, `remove_member` and `revoke_invitation` answer `SIGN_IN_REQUIRED` instead of suggesting an `ADMIN` key, and their descriptions say so.
 - `list_conversations` sends the filters the API accepts. The `handoff` value of `attention` is gone: the API has no such filter.
 - `update_attendance_settings` keeps the settings you do not send, and `save_attendance_queue` keeps the members you do not send. Queue names take up to 60 characters.
 - `schedule_reminders` works for a single appointment. `set_reminder_rules` asks for `kind`, `daysBefore`, `sendTime` and `templateName`.

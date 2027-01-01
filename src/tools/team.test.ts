@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "../lib/api.js";
+import { AraraError } from "../lib/errors.js";
 import { fakeServer, respondWith } from "./harness.js";
 import { registerTeamTools } from "./team.js";
 
@@ -53,6 +54,16 @@ describe("team tools", () => {
       expect.objectContaining({ method: "DELETE" }),
     );
   });
+
+  it.each(["DASHBOARD_ONLY", "FORBIDDEN"])(
+    "asks for a signed-in person when a team write answers %s",
+    async (code) => {
+      mockedApi.mockRejectedValueOnce(new AraraError(code, "no", 403, false));
+      const result = await call("remove_member", { memberId: MEMBER });
+      expect(result.structuredContent.error?.code).toBe("SIGN_IN_REQUIRED");
+      expect(result.content[0]?.text).not.toContain("ADMIN");
+    },
+  );
 
   it("revokes an invitation", async () => {
     respondWith(mockedApi, "");

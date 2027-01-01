@@ -103,7 +103,7 @@ export const registerOperatorTools = (server: McpServer): void => {
   register(
     server,
     "create_api_key",
-    "Create a live API key with scope ADMIN, SEND or READ (there is no test mode). The key value is returned ONCE in this response and can never be listed again.",
+    "Create a live API key with scope ADMIN, SEND or READ (there is no test mode). The key value is returned ONCE in this response and can never be listed again. Needs a signed-in person (OAuth login): API keys cannot manage keys.",
     {
       name: z.string().trim().min(1).max(255),
       // SEND_ONLY is the name this tool used before; the API calls it SEND.
