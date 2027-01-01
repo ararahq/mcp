@@ -96,27 +96,60 @@ describe("attendance tools", () => {
     expect(result.structuredContent.data).toEqual({ deleted: true, queueId: QUEUE });
   });
 
-  it("reads and changes the settings of one number with only the changed fields", async () => {
+  it("reads the settings of one number", async () => {
     respondWith(mockedApi, { mode: "TEAM" });
     await call("get_attendance_settings", { numberId: QUEUE });
     expect(mockedApi).toHaveBeenCalledWith(
       `/v1/attendance/settings?numberId=${QUEUE}`,
       expect.anything(),
     );
+  });
 
-    respondWith(mockedApi, { mode: "BRAIN_AUTO" });
-    const result = await call("update_attendance_settings", {
-      mode: "BRAIN_AUTO",
-      autoCloseAfterMinutes: null,
+  const hours = {
+    timezone: "America/Sao_Paulo",
+    days: [{ weekday: 1, open: "08:00", close: "18:00" }],
+  };
+  const menu = { greeting: "Oi", invalidReply: "?", options: [] };
+
+  it("keeps what is stored when only one setting changes", async () => {
+    respondWith(mockedApi, {
+      mode: "MENU",
+      menu,
+      businessHours: hours,
+      outOfHoursMessage: "Voltamos amanhã.",
+      surveyEnabled: false,
     });
+    respondWith(mockedApi, { mode: "MENU" });
+    const result = await call("update_attendance_settings", { autoCloseAfterMinutes: null });
     expect(mockedApi).toHaveBeenLastCalledWith(
       "/v1/attendance/settings",
       expect.objectContaining({
         method: "PUT",
-        body: { mode: "BRAIN_AUTO", autoCloseAfterMinutes: null },
+        body: {
+          mode: "MENU",
+          menu,
+          businessHours: hours,
+          outOfHoursMessage: "Voltamos amanhã.",
+          autoCloseAfterMinutes: null,
+        },
       }),
     );
-    expect(result.content[0]?.text).toContain("mode, autoCloseAfterMinutes");
+    expect(result.content[0]?.text).toContain("updated: autoCloseAfterMinutes.");
+  });
+
+  it("does not send default hours back without an out of hours message", async () => {
+    respondWith(mockedApi, {
+      mode: "TEAM",
+      menu: null,
+      businessHours: hours,
+      outOfHoursMessage: null,
+    });
+    respondWith(mockedApi, { mode: "BRAIN_AUTO" });
+    await call("update_attendance_settings", { mode: "BRAIN_AUTO" });
+    expect(mockedApi).toHaveBeenLastCalledWith(
+      "/v1/attendance/settings",
+      expect.objectContaining({ body: { mode: "BRAIN_AUTO" } }),
+    );
   });
 
   it("refuses an unknown attendance mode before calling the API", async () => {

@@ -231,27 +231,54 @@ const settingsInput = {
   surveyQuestion: z.string().max(MAX_TEXT).nullable().optional(),
 };
 
+const currentSettingsSchema = z.looseObject({
+  mode: z.string(),
+  menu: z.record(z.string(), jsonValueSchema).nullish(),
+  businessHours: z.looseObject({ days: z.array(jsonValueSchema).nullish() }).nullish(),
+  outOfHoursMessage: z.string().nullish(),
+});
+
+/**
+ * The write replaces mode, menu, business hours and the out of hours message as a whole, so what
+ * the caller left out is sent back as it is. Stored days without a message are refused by the API,
+ * and leaving them out keeps the same default week.
+ */
+const keptSettings = (current: z.infer<typeof currentSettingsSchema>): Record<string, unknown> => {
+  const { mode, menu, businessHours, outOfHoursMessage } = current;
+  const hasDays = (businessHours?.days?.length ?? 0) > 0;
+  const keepHours = businessHours && (Boolean(outOfHoursMessage) || !hasDays);
+  return {
+    mode,
+    ...(menu ? { menu } : {}),
+    ...(keepHours ? { businessHours } : {}),
+    ...(outOfHoursMessage ? { outOfHoursMessage } : {}),
+  };
+};
+
 const registerUpdateSettings = (server: McpServer): void => {
   register(
     server,
     "update_attendance_settings",
-    "Change how incoming conversations are handled. Send only the fields to change. mode TEAM routes to people, MENU answers with a menu, BRAIN_AUTO lets the AI agent answer customers, BRAIN_SUGGEST only drafts replies. Read get_attendance_settings first to keep the shape of menu and businessHours. The survey needs the protocol on and a question.",
+    "Change how incoming conversations are handled. Send only the fields to change; the rest is kept. With numberId the protocol and survey fields are ignored, they belong to the account. mode TEAM routes to people, MENU answers with a menu, BRAIN_AUTO lets the AI agent answer customers, BRAIN_SUGGEST only drafts replies. Read get_attendance_settings first to keep the shape of menu and businessHours. The survey needs the protocol on and a question.",
     settingsInput,
     settingsWrite,
     async (input) =>
       runPanel(async () => {
         const { numberId, ...changes } = parseInput(z.object(settingsInput), input);
-        const body = Object.fromEntries(
+        const changed = Object.fromEntries(
           Object.entries(changes).filter(([, value]) => value !== undefined),
         );
-        const data = await apiRequest(`/v1/attendance/settings${queryOf({ numberId })}`, {
+        const path = `/v1/attendance/settings${queryOf({ numberId })}`;
+        const current = await apiRequest(path, { schema: currentSettingsSchema });
+        const body = { ...keptSettings(current), ...changed };
+        const data = await apiRequest(path, {
           method: "PUT",
           body,
           schema: objectResponseSchema,
         });
         return {
           data,
-          message: `Attendance settings updated: ${Object.keys(body).join(", ") || "nothing"}.`,
+          message: `Attendance settings updated: ${Object.keys(changed).join(", ") || "nothing"}.`,
         };
       }),
   );
