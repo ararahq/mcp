@@ -20,9 +20,25 @@ describe("attendance tools", () => {
     respondWith(mockedApi, { data: [], pagination: { page: 0 } });
     await call("list_conversations", { attention: "waiting", search: "Ana", page: 0 });
     expect(mockedApi).toHaveBeenCalledWith(
-      "/v1/conversations?attention=waiting&q=Ana&page=0",
+      "/v1/conversations?attention=NO_HUMAN&q=Ana&page=0",
       expect.anything(),
     );
+  });
+
+  it.each([
+    ["mine", "assignee=me"],
+    ["unassigned", "assignee=UNASSIGNED"],
+    ["closed", "status=CLOSED"],
+  ])("turns attention %s into the filter the API has", async (attention, query) => {
+    respondWith(mockedApi, { content: [] });
+    await call("list_conversations", { attention, page: 0 });
+    expect(mockedApi).toHaveBeenCalledWith(`/v1/conversations?${query}&page=0`, expect.anything());
+  });
+
+  it("refuses two filters on the assignee at once", async () => {
+    const result = await call("list_conversations", { attention: "mine", assignee: MEMBER });
+    expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");
+    expect(mockedApi).not.toHaveBeenCalled();
   });
 
   it("assigns a conversation and takes it back with a null user", async () => {

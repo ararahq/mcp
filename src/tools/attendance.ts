@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { apiRequest } from "../lib/api.js";
+import { AraraError } from "../lib/errors.js";
 import { parseInput, queryOf } from "../lib/input.js";
 import { jsonValueSchema } from "../lib/schemas.js";
 import {
@@ -34,7 +35,14 @@ export const ATTENDANCE_TOOL_NAMES = [
 const MAX_QUEUE_NAME = 80;
 const MAX_SEARCH = 120;
 const MAX_TEXT = 1000;
-const ATTENTION_FILTERS = ["waiting", "mine", "unassigned", "handoff", "closed"] as const;
+const ATTENTION_FILTERS = ["waiting", "mine", "unassigned", "closed"] as const;
+/** What each one is on the API, whose own `attention` only knows NO_HUMAN. */
+const ATTENTION_QUERY: Record<(typeof ATTENTION_FILTERS)[number], Record<string, string>> = {
+  waiting: { attention: "NO_HUMAN" },
+  mine: { assignee: "me" },
+  unassigned: { assignee: "UNASSIGNED" },
+  closed: { status: "CLOSED" },
+};
 const ATTENDANCE_MODES = ["TEAM", "MENU", "BRAIN_AUTO", "BRAIN_SUGGEST"] as const;
 
 /** Customer-facing changes: switching to an AI mode makes the AI answer real people. */
@@ -54,15 +62,19 @@ const registerListConversations = (server: McpServer): void => {
   register(
     server,
     "list_conversations",
-    "List the team inbox, newest activity first: who wrote, last message, status, assignee and queue. Filter by attention (waiting, mine, unassigned, handoff, closed), assignee user id, queue id, number id or a name/phone search. Use the conversation id with assign_conversation or close_conversation.",
+    "List the team inbox, newest activity first: who wrote, last message, status, assignee and queue. Closed conversations only show with attention closed. Filter by attention (waiting for a first human reply, mine, unassigned, closed), assignee user id, queue id (or NONE), number id or a name/phone search. Use the conversation id with assign_conversation or close_conversation.",
     listInput,
     readOnly,
     async (input) =>
       runPanel(async () => {
         const filters = parseInput(z.object(listInput), input);
+        const attention = filters.attention === undefined ? {} : ATTENTION_QUERY[filters.attention];
+        if (attention.assignee !== undefined && filters.assignee !== undefined) {
+          throw new AraraError("INVALID_INPUT", "Use attention or assignee, not both.", 400, false);
+        }
         const query = queryOf({
-          attention: filters.attention,
-          assignee: filters.assignee,
+          ...attention,
+          ...(filters.assignee === undefined ? {} : { assignee: filters.assignee }),
           queue: filters.queue,
           numberId: filters.numberId,
           q: filters.search,
