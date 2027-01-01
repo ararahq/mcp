@@ -26,7 +26,15 @@ const STATUS_RANK: Record<string, number> = {
 };
 
 export const isFailedStatus = (status: string): boolean =>
-  /FAIL|ERRO|REJECT|UNDELIVER/i.test(status);
+  /FAIL|ERRO|REJECT|UNDELIVER|CANCEL/i.test(status);
+
+/** Accepted by the API but held back: nothing has left yet. */
+const HELD_LABELS: Record<string, string> = {
+  WAITING_BALANCE: "Aguardando saldo",
+  WAITING_LIMIT: "Aguardando limite",
+  SCHEDULED: "Agendada",
+  CANCELED: "Cancelada",
+};
 
 export const isTerminalStatus = (status: string): boolean =>
   isFailedStatus(status) || STATUS_RANK[status.toUpperCase()] === 3;
@@ -50,6 +58,8 @@ export const buildTimeline = (status: string): TimelineStep[] => {
 };
 
 export const humanizeMessageStatus = (status: string): string => {
+  const held = HELD_LABELS[status.toUpperCase()];
+  if (held !== undefined) return held;
   if (isFailedStatus(status)) return "Falhou";
   const rank = STATUS_RANK[status.toUpperCase()];
   if (rank === undefined) return status;

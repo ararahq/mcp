@@ -87,6 +87,12 @@ const sendOne = async (input: SendInput, label: string) => {
   }
 };
 
+const HELD_NOTES: Record<string, string> = {
+  WAITING_BALANCE: " It was not sent yet: it waits for wallet balance.",
+  WAITING_LIMIT: " It was not sent yet: it waits for the number's messaging limit to free up.",
+};
+const heldNote = (status: string): string => HELD_NOTES[status] ?? "";
+
 const SEND_DESCRIPTION =
   "Send one WhatsApp message to one person. Pass 'to' as a phone in any format or a saved contact name. Pass 'message' for free text (only works inside the 24h window) or 'templateName' + 'variables' for an approved template (works any time). If the window is closed the error lists your approved templates.";
 
@@ -139,7 +145,7 @@ const registerSendWhatsapp = (server: McpServer, broadcastAvailable: boolean): v
         );
         return {
           data: { ...data, recipient, idempotencyKey },
-          message: `Message to ${label} accepted (${data.status}). Check delivery with check_status.`,
+          message: `Message to ${label} accepted (${data.status}).${heldNote(data.status)} Check delivery with check_status.`,
         };
       }),
   );
