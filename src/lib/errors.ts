@@ -25,6 +25,9 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   404: "The requested resource does not exist in this organization.",
 };
 
+/** Lasts for hours and carries no Retry-After. */
+const MARKETING_FREQUENCY_CODE = "MARKETING_FREQUENCY_EXCEEDED";
+
 const parseRetryAfter = (value: unknown): number | undefined => {
   if (typeof value !== "string" || value.length === 0) return undefined;
   const seconds = Number.parseInt(value, 10);
@@ -68,5 +71,6 @@ export const toAraraError = (error: unknown): AraraError => {
       ? nested.message
       : (DEFAULT_MESSAGES[status] ?? "AraraHQ API request failed.");
   const retryAfterSeconds = parseRetryAfter(error.response?.headers["retry-after"]);
-  return new AraraError(code, message, status, status === 429 || status >= 500, retryAfterSeconds);
+  const retryable = (status === 429 && code !== MARKETING_FREQUENCY_CODE) || status >= 500;
+  return new AraraError(code, message, status, retryable, retryAfterSeconds);
 };

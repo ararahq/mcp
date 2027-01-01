@@ -14,6 +14,9 @@ type RequestOptions<T> = {
   extraHeaders?: Record<string, string>;
 };
 
+/** A longer wait is handed to the caller: retrying before it is over only meets the same refusal. */
+const MAX_RETRY_WAIT_SECONDS = 10;
+
 const wait = async (milliseconds: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -55,13 +58,16 @@ export const apiRequest = async <T>(path: string, options: RequestOptions<T>): P
       return parsed.data;
     } catch (error) {
       const normalized = toAraraError(error);
-      if (!retryAllowed || !normalized.retryable || attempt >= MAX_RETRIES) throw normalized;
+      const waitTooLong = (normalized.retryAfterSeconds ?? 0) > MAX_RETRY_WAIT_SECONDS;
+      if (!retryAllowed || !normalized.retryable || waitTooLong || attempt >= MAX_RETRIES) {
+        throw normalized;
+      }
       const delay =
         normalized.retryAfterSeconds !== undefined
           ? normalized.retryAfterSeconds * 1_000
           : 250 * 2 ** attempt + Math.floor(Math.random() * 100);
       attempt += 1;
-      await wait(Math.min(delay, 10_000));
+      await wait(delay);
     }
   }
 };
