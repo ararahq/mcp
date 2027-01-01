@@ -10,6 +10,8 @@ type RequestOptions<T> = {
   schema: ZodType<T, unknown>;
   idempotencyKey?: string;
   retry?: boolean;
+  /** Turns a non-2xx body that is an answer, not an error, into the result. */
+  accept?: (status: number, body: unknown) => unknown;
   /** Extra headers merged into the request (e.g. X-Admin-Secret). Never logged or echoed. */
   extraHeaders?: Record<string, string>;
 };
@@ -23,6 +25,14 @@ const wait = async (milliseconds: number): Promise<void> =>
 const canRetry = (method: Method, idempotencyKey: string | undefined): boolean =>
   ["GET", "HEAD", "PUT", "DELETE", "OPTIONS"].includes(method.toUpperCase()) ||
   idempotencyKey !== undefined;
+
+const acceptedBody = <T>(error: unknown, options: RequestOptions<T>): { data: T } | undefined => {
+  if (!axios.isAxiosError(error) || error.response === undefined) return undefined;
+  const body = options.accept?.(error.response.status, error.response.data);
+  if (body === undefined) return undefined;
+  const parsed = options.schema.safeParse(body);
+  return parsed.success ? { data: parsed.data } : undefined;
+};
 
 export const apiRequest = async <T>(path: string, options: RequestOptions<T>): Promise<T> => {
   const token = await getAccessToken();
@@ -57,6 +67,8 @@ export const apiRequest = async <T>(path: string, options: RequestOptions<T>): P
       }
       return parsed.data;
     } catch (error) {
+      const accepted = acceptedBody(error, options);
+      if (accepted !== undefined) return accepted.data;
       const normalized = toAraraError(error);
       const waitTooLong = (normalized.retryAfterSeconds ?? 0) > MAX_RETRY_WAIT_SECONDS;
       if (!retryAllowed || !normalized.retryable || waitTooLong || attempt >= MAX_RETRIES) {

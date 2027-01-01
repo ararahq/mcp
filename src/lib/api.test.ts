@@ -23,6 +23,30 @@ const send = () =>
     }),
   );
 
+describe("apiRequest accepted refusals", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const paymentRequired = new axios.AxiosError("pay", "ERR_BAD_REQUEST", undefined, undefined, {
+    status: 402,
+    data: { state: "PAYMENT_REQUIRED" },
+    headers: {},
+    statusText: "Payment Required",
+    config: {},
+  } as never);
+
+  it("returns the body of a refusal the caller accepts", async () => {
+    vi.spyOn(axios, "request").mockRejectedValue(paymentRequired);
+    const result = runWithAccessToken("test-token", () =>
+      apiRequest("/x", {
+        method: "POST",
+        schema: z.object({ state: z.string() }),
+        accept: (status, body) => (status === 402 ? body : undefined),
+      }),
+    );
+    await expect(result).resolves.toEqual({ state: "PAYMENT_REQUIRED" });
+  });
+});
+
 describe("apiRequest retries", () => {
   afterEach(() => vi.restoreAllMocks());
 

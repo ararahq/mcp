@@ -72,6 +72,24 @@ const registerConnectOwnNumber = (server: McpServer): void => {
 
 const areaCodeSchema = z.number().int().min(MIN_AREA_CODE).max(MAX_AREA_CODE);
 
+const PAYMENT_REQUIRED_STATUS = 402;
+const PAYMENT_REQUIRED_STATE = "PAYMENT_REQUIRED";
+const paymentSchema = z.looseObject({ state: z.string(), checkoutUrl: z.string() });
+
+/** The API answers 402 with the checkout link when the number has to be paid first. */
+const paymentRequired = (status: number, body: unknown): unknown => {
+  const payment = paymentSchema.safeParse(body);
+  const isPayment = payment.success && payment.data.state === PAYMENT_REQUIRED_STATE;
+  return status === PAYMENT_REQUIRED_STATUS && isPayment ? body : undefined;
+};
+
+const newNumberMessage = (data: unknown, areaCode: number): string => {
+  const payment = paymentSchema.safeParse(data);
+  return payment.success && payment.data.state === PAYMENT_REQUIRED_STATE
+    ? `Nothing reserved yet: a person has to pay at ${payment.data.checkoutUrl} first.`
+    : `New number requested with area code ${areaCode}.`;
+};
+
 const registerRequestNewNumber = (server: McpServer): void => {
   register(
     server,
@@ -87,8 +105,9 @@ const registerRequestNewNumber = (server: McpServer): void => {
           body: { areaCode },
           schema: anyResponseSchema,
           retry: false,
+          accept: paymentRequired,
         });
-        return { data, message: `New number requested with area code ${areaCode}.` };
+        return { data, message: newNumberMessage(data, areaCode) };
       }),
   );
 };
