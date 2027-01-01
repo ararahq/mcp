@@ -19,7 +19,9 @@ const MAX_REMINDERS_PER_CALL = 1000;
 const MAX_NAME = 255;
 const MAX_SPECIALTY = 80;
 const MAX_EXTERNAL_ID = 255;
-const MAX_RULES = 20;
+const MAX_RULES = 12;
+const MAX_DAYS_BEFORE = 30;
+const RULE_KINDS = ["CONFIRMATION", "REMINDER", "PREPARATION"] as const;
 const BASE_PATH = "/v1/appointments";
 const APPOINTMENT_TYPES = ["CONSULTA", "EXAME", "PROCEDIMENTO"] as const;
 const APPOINTMENT_STATUSES = [
@@ -132,11 +134,11 @@ const registerGetRules = (server: McpServer): void => {
 };
 
 const ruleSchema = z.object({
-  kind: z.string().trim().min(1).optional(),
-  appliesTo: z.string().trim().min(1).optional(),
-  daysBefore: z.number().int().nonnegative().optional(),
-  sendTime: z.string().regex(RULE_TIME_PATTERN, "Use HH:mm, for example 09:00.").optional(),
-  templateName: z.string().trim().min(1).optional(),
+  kind: z.enum(RULE_KINDS),
+  appliesTo: z.enum(["ALL", ...APPOINTMENT_TYPES]).optional(),
+  daysBefore: z.number().int().min(0).max(MAX_DAYS_BEFORE),
+  sendTime: z.string().regex(RULE_TIME_PATTERN, "Use HH:mm, for example 09:00."),
+  templateName: z.string().trim().min(1),
   variables: variablesSchema.optional(),
   active: z.boolean().optional(),
 });
@@ -146,7 +148,7 @@ const registerSetRules = (server: McpServer): void => {
   register(
     server,
     "set_reminder_rules",
-    "Replace every reminder rule of the account with this list. Read get_reminder_rules first and send the full list back with your change; a rule left out is removed. Future reminders follow the new rules.",
+    "Replace every reminder rule of the account with this list. Read get_reminder_rules first and send the full list back with your change; a rule left out is removed. Each rule needs kind (CONFIRMATION, REMINDER or PREPARATION), daysBefore, sendTime and templateName; appliesTo defaults to ALL. Future reminders follow the new rules.",
     { rules: rulesSchema },
     destructiveOpen,
     async (input) =>
