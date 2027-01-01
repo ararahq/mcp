@@ -33,6 +33,15 @@ const parseRetryAfter = (value: unknown): number | undefined => {
   return Number.isNaN(date) ? undefined : Math.max(0, Math.ceil((date - Date.now()) / 1_000));
 };
 
+/**
+ * `{"error":"text"}` and `{"error":"code","message":"text"}`. A body with `path` is the bare
+ * refusal of the security filter, whose `error` is only the status phrase.
+ */
+const textError = (body: Record<string, unknown>): Record<string, unknown> => {
+  if (typeof body.error !== "string" || typeof body.path === "string") return {};
+  return typeof body.message === "string" ? { code: body.error } : { message: body.error };
+};
+
 export const toAraraError = (error: unknown): AraraError => {
   if (error instanceof AraraError) return error;
   if (!axios.isAxiosError(error)) {
@@ -51,7 +60,7 @@ export const toAraraError = (error: unknown): AraraError => {
   const nested =
     typeof candidate.error === "object" && candidate.error !== null
       ? (candidate.error as Record<string, unknown>)
-      : candidate;
+      : { ...candidate, ...textError(candidate) };
   const code =
     typeof nested.code === "string" ? nested.code : (DEFAULT_CODES[status] ?? "UPSTREAM_ERROR");
   const message =

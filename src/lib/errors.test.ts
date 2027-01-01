@@ -40,4 +40,33 @@ describe("error normalization", () => {
     const normalized = toAraraError(new Error("secret details"));
     expect(normalized.message).not.toContain("secret details");
   });
+
+  const httpError = (status: number, data: unknown) =>
+    toAraraError(
+      new axios.AxiosError("failed", "ERR_BAD_REQUEST", undefined, undefined, {
+        status,
+        data,
+        headers: {},
+        statusText: "",
+        config: {},
+      } as never),
+    );
+
+  it("keeps the sentence of a body whose error is plain text", () => {
+    expect(httpError(400, { error: "Janela expirada." })).toMatchObject({
+      message: "Janela expirada.",
+    });
+  });
+
+  it("reads a text code beside its message", () => {
+    expect(
+      httpError(400, { error: "configure_webhook_first", message: "Configure first." }),
+    ).toMatchObject({ code: "configure_webhook_first", message: "Configure first." });
+  });
+
+  it("ignores the status phrase of a bare refusal", () => {
+    expect(
+      httpError(403, { timestamp: "now", status: 403, error: "Forbidden", path: "/x" }),
+    ).toMatchObject({ code: "FORBIDDEN", message: "This account is not allowed to do that." });
+  });
 });
