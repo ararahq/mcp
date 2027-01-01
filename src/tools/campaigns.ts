@@ -242,7 +242,7 @@ const registerCampaignReport = (server: McpServer): void => {
   register(
     server,
     "campaign_report",
-    "See what came back. Without 'campaignId' it lists recent campaigns (newest first, optional 'status' filter such as COMPLETED, AB_TESTING, SCHEDULED, CANCELED). With 'campaignId' it returns the full report: sent, delivered, read, clicked, replied, converted with value, blocked with reasons, refunds and cost.",
+    "See what came back. Without 'campaignId' it lists recent campaigns (newest first, optional 'status' filter: INGESTING, SCHEDULED, COMPLETED, COMPLETED_WITH_ERRORS, CANCELED, FAILED). With 'campaignId' it returns the full report: sent, delivered, read, clicked, replied, converted with value, blocked with reasons, refunds and cost.",
     {
       campaignId: idSchema.optional(),
       status: z.string().trim().max(40).optional(),

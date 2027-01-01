@@ -22,7 +22,7 @@ const registerListLinks = (server: McpServer): void => {
   register(
     server,
     "list_links",
-    "List tracked links sent in messages and campaigns with clicks and replies per link.",
+    "List tracked links sent in messages and campaigns with their total clicks.",
     { page: pageSchema, size: sizeSchema },
     readOnly,
     async (input) =>
@@ -41,7 +41,7 @@ const registerGetLink = (server: McpServer): void => {
   register(
     server,
     "get_link",
-    "Read one tracked link by code: who clicked, who clicked and did not reply, who never clicked.",
+    "Read one tracked link by code: clicks by day, device and place, who clicked, and how many clicked without replying or never clicked.",
     { code: codeSchema },
     readOnly,
     async (input) =>
