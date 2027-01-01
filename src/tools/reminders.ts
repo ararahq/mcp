@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { apiRequest } from "../lib/api.js";
@@ -60,7 +61,8 @@ const registerScheduleReminders = (server: McpServer): void => {
           method: "POST",
           body: single ? first : { appointments },
           schema: anyResponseSchema,
-          retry: false,
+          // The single route requires the key; the batch one does not read it, so it is not retried.
+          ...(single ? { idempotencyKey: randomUUID() } : { retry: false }),
         });
         return { data, message: `${appointments.length} appointment(s) scheduled.` };
       }),

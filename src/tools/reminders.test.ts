@@ -24,7 +24,11 @@ describe("reminder tools", () => {
     await call("schedule_reminders", { appointments: [consult] });
     expect(mockedApi).toHaveBeenCalledWith(
       "/v1/appointments",
-      expect.objectContaining({ method: "POST", body: consult, retry: false }),
+      expect.objectContaining({
+        method: "POST",
+        body: consult,
+        idempotencyKey: expect.any(String) as unknown as string,
+      }),
     );
   });
 
