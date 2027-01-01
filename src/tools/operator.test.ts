@@ -1,45 +1,37 @@
-import { describe, expect, it } from "vitest";
-import { filterTemplates, safeApiKeySchema } from "./operator.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { apiRequest } from "../lib/api.js";
+import { fakeServer, respondWith } from "./harness.js";
+import { registerOperatorTools } from "./operator.js";
 
-const template = (name: string, providerStatus: string, category: string) => ({
-  id: "id",
-  name,
-  category,
-  language: "pt_BR",
-  providerStatus,
-  availableForSending: providerStatus === "APPROVED",
-});
+vi.mock("../lib/api.js", () => ({ apiRequest: vi.fn() }));
+vi.mock("../lib/operator-access.js", () => ({ assertOperatorAllowed: vi.fn() }));
+const mockedApi = vi.mocked(apiRequest);
 
-describe("filterTemplates", () => {
-  const templates = [
-    template("clt_fgts_ronaldo", "PAUSED", "UTILITY"),
-    template("boas_vindas", "APPROVED", "UTILITY"),
-    template("promo_julho", "REJECTED", "MARKETING"),
-  ];
+describe("api key tools", () => {
+  const { server, call } = fakeServer();
+  registerOperatorTools(server);
+  beforeEach(() => mockedApi.mockReset());
 
-  it("returns everything without a filter", () => {
-    expect(filterTemplates(templates, undefined)).toHaveLength(3);
+  it.each([
+    ["SEND", "SEND"],
+    ["READ", "READ"],
+    ["SEND_ONLY", "SEND"],
+  ])("creates a %s key with the scope the API knows", async (asked, sent) => {
+    respondWith(mockedApi, { plainTextKey: "example" });
+    await call("create_api_key", { name: "Loja", scope: asked });
+    expect(mockedApi).toHaveBeenCalledWith(
+      "/v1/api-keys",
+      expect.objectContaining({ body: { name: "Loja", scope: sent }, retry: false }),
+    );
   });
 
-  it("matches by name, status and category, case-insensitively", () => {
-    expect(filterTemplates(templates, "fgts")).toHaveLength(1);
-    expect(filterTemplates(templates, "paused")).toHaveLength(1);
-    expect(filterTemplates(templates, "marketing")).toHaveLength(1);
-    expect(filterTemplates(templates, "UTILITY")).toHaveLength(2);
-  });
-});
-
-describe("safeApiKeySchema", () => {
-  it("strips any field that could carry key material", () => {
-    const parsed = safeApiKeySchema.parse({
-      id: "k1",
-      name: "site",
-      prefix: "ara_live_",
-      last4: "9x2f",
-      key: "ara_live_FULL_SECRET_VALUE",
-      hashedKey: "deadbeef",
-    });
-    expect(parsed).toEqual({ id: "k1", name: "site", prefix: "ara_live_", last4: "9x2f" });
-    expect(JSON.stringify(parsed)).not.toContain("SECRET");
+  it("lists the last four characters and permissions, never other fields", async () => {
+    respondWith(mockedApi, [
+      { id: "k1", lastFour: "abcd", permissions: ["READ"], expired: false, extra: "no" },
+    ]);
+    const result = await call("list_api_keys");
+    expect(result.structuredContent.data).toEqual([
+      { id: "k1", lastFour: "abcd", permissions: ["READ"], expired: false },
+    ]);
   });
 });

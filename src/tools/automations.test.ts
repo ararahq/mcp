@@ -28,7 +28,7 @@ const automation = (overrides: Record<string, unknown> = {}) => ({
 
 const branchingFlow = {
   name: "Carrinho",
-  trigger: "cart.abandoned",
+  trigger: "charge.paid",
   steps: [
     {
       type: "question",
@@ -126,7 +126,7 @@ describe("list_automation_templates", () => {
 
 describe("create_automation", () => {
   it("posts the branching flow and never activates", async () => {
-    respondWith(mockedApi, automation({ trigger: "cart.abandoned" }));
+    respondWith(mockedApi, automation({ trigger: "charge.paid" }));
     const result = await call("create_automation", { ...branchingFlow, active: true });
     expect(mockedApi).toHaveBeenCalledTimes(1);
     const [path, options] = mockedApi.mock.calls[0] ?? [];
@@ -134,7 +134,7 @@ describe("create_automation", () => {
     expect(options).toMatchObject({ method: "POST", retry: false });
     expect(options?.body).not.toHaveProperty("active");
     expect(options?.body).toMatchObject({
-      trigger: "cart.abandoned",
+      trigger: "charge.paid",
       steps: [{ type: "question", branches: { sim: [{ type: "message" }] } }],
     });
     expect(result.content[0]?.text).toContain("INACTIVE");

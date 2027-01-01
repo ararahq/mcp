@@ -24,7 +24,11 @@ describe("reminder tools", () => {
     await call("schedule_reminders", { appointments: [consult] });
     expect(mockedApi).toHaveBeenCalledWith(
       "/v1/appointments",
-      expect.objectContaining({ method: "POST", body: consult, retry: false }),
+      expect.objectContaining({
+        method: "POST",
+        body: consult,
+        idempotencyKey: expect.any(String) as unknown as string,
+      }),
     );
   });
 
@@ -67,13 +71,29 @@ describe("reminder tools", () => {
   });
 
   it("replaces the rules with the full list", async () => {
-    const rules = [{ daysBefore: 1, sendTime: "09:00", templateName: "lembrete", active: true }];
+    const rules = [
+      {
+        kind: "REMINDER",
+        daysBefore: 1,
+        sendTime: "09:00",
+        templateName: "lembrete",
+        active: true,
+      },
+    ];
     respondWith(mockedApi, { rules });
     await call("set_reminder_rules", { rules });
     expect(mockedApi).toHaveBeenCalledWith(
       "/v1/appointments/reminder-rules",
       expect.objectContaining({ method: "PUT", body: { rules } }),
     );
+  });
+
+  it("refuses a rule without what the API requires", async () => {
+    const result = await call("set_reminder_rules", {
+      rules: [{ daysBefore: 1, sendTime: "09:00", templateName: "lembrete" }],
+    });
+    expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");
+    expect(mockedApi).not.toHaveBeenCalled();
   });
 
   it("refuses a send time that is not HH:mm", async () => {

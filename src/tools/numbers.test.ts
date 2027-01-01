@@ -42,6 +42,20 @@ describe("number tools", () => {
     );
   });
 
+  it("hands over the checkout link when the number has to be paid first", async () => {
+    const payment = {
+      state: "PAYMENT_REQUIRED",
+      checkoutUrl: "https://pay.example",
+      priceCents: 1,
+    };
+    mockedApi.mockImplementationOnce((_path, options) =>
+      Promise.resolve(options.schema.parse(options.accept?.(402, payment))),
+    );
+    const result = await call("request_new_number", { areaCode: 11 });
+    expect(result.structuredContent.data).toEqual(payment);
+    expect(result.content[0]?.text).toContain("https://pay.example");
+  });
+
   it("refuses an area code that does not exist", async () => {
     const result = await call("request_new_number", { areaCode: 5 });
     expect(result.structuredContent.error?.code).toBe("INVALID_INPUT");

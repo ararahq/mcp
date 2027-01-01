@@ -25,6 +25,20 @@ describe("send_whatsapp", () => {
   registerSendTools(server);
   beforeEach(() => mockedApi.mockReset());
 
+  it.each([
+    ["WAITING_BALANCE", "balance"],
+    ["WAITING_LIMIT", "limit"],
+  ])("says a %s message has not left yet", async (status, reason) => {
+    respondWith(mockedApi, { ...accepted, status });
+    const result = await call("send_whatsapp", {
+      to: "+5511999998888",
+      message: "oi",
+      variables: [],
+    });
+    expect(result.content[0]?.text).toContain("not sent yet");
+    expect(result.content[0]?.text).toContain(reason);
+  });
+
   it("sends free text to a normalized phone with an idempotency key", async () => {
     respondWith(mockedApi, accepted);
     const result = await call("send_whatsapp", {

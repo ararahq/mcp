@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   automationDefinitionSchema,
+  automationReplacementSchema,
   automationSchema,
   explainAutomationError,
   withoutSecrets,
@@ -18,7 +19,33 @@ const question = (branches: Record<string, AutomationStepInput[]>): AutomationSt
   },
   branches,
 });
-const definition = (steps: unknown[]) => ({ name: "Fluxo", trigger: "webhook", steps });
+const definition = (steps: unknown[]) => ({ name: "Fluxo", trigger: "charge.paid", steps });
+
+describe("automation triggers", () => {
+  const flow = (trigger: string) => ({
+    ...definition([{ type: "wait", config: { minutes: 1 } }]),
+    trigger,
+  });
+
+  it.each(["webhook", "cart.abandoned", "payment.failed", "purchase.canceled"])(
+    "does not create a flow on %s, which nothing fires",
+    (trigger) => {
+      expect(automationDefinitionSchema.safeParse(flow(trigger)).success).toBe(false);
+    },
+  );
+
+  it.each(["webhook", "cart.abandoned", "payment.failed", "purchase.canceled"])(
+    "still edits an existing flow on %s",
+    (trigger) => {
+      expect(automationReplacementSchema.safeParse(flow(trigger)).success).toBe(true);
+    },
+  );
+
+  it("refuses a name longer than the API takes", () => {
+    const long = { ...flow("charge.paid"), name: "x".repeat(121) };
+    expect(automationDefinitionSchema.safeParse(long).success).toBe(false);
+  });
+});
 
 describe("automationDefinitionSchema", () => {
   it("accepts a branching flow with two levels", () => {

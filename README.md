@@ -37,7 +37,7 @@ Automations (flows that react to a trigger and send on their own) add eight more
 | `delete_automation`         | Permanently delete a flow. Dry run by default.                                                                |
 | `list_automation_runs`      | Who went through a flow, or the event trail of one run ("why did this person stop here?").                    |
 
-The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change.
+The rest of the dashboard comes in 27 more tools. They reach routes that take the OAuth sign-in or an ADMIN API key; a narrower key gets `ADMIN_ACCESS_REQUIRED` with what to change. Only a signed-in person can invite, change, remove or revoke in the team, and manage API keys: with an API key, `ADMIN` included, the API refuses these and the team tools answer `SIGN_IN_REQUIRED`.
 
 | Area                  | Tools                                                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +149,8 @@ AraraHQ currently issues installed-client OAuth tokens through its device author
 - Free text outside the 24h window is refused by Meta. `send_whatsapp` turns that refusal into a list of your approved templates.
 - `broadcast` never drops recipients silently: names that do not resolve are returned next to the campaign id.
 - Message acceptance means queued, not delivered. Delivery is checked with `check_status`.
-- Every mutating call carries an `Idempotency-Key`, so retries are safe.
+- Message sends, campaigns and single appointments carry an `Idempotency-Key`, so a retry does not send twice. Other writes are not retried unless repeating them has the same effect. A limit that asks for a long wait is handed back instead of retried.
+- A send can be accepted and still wait for wallet balance or for the number's messaging limit; `send_whatsapp` says so.
 - `set_automation_active` (when turning on) and `delete_automation` follow the same dry-run contract as `broadcast`: nothing happens until `dryRun` is false. `create_automation` cannot activate a flow.
 - Automation payloads are checked locally for shape (lowercase wire values, step types, at most two branching levels); business rules stay with the API, whose refusal sentence is returned as is. A bare 403 becomes `AUTOMATIONS_PERMISSION_REQUIRED` with where to enable the permission.
 - `broadcast` is a dry run unless `dryRun` is false. The preview resolves names, renders the template with the first contact's variables and calls the cost estimator, so approval happens with the real numbers.

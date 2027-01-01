@@ -84,6 +84,20 @@ describe("status timeline", () => {
     expect(isTerminalStatus("PENDING")).toBe(false);
   });
 
+  it("names the waiting statuses and stops on a canceled message", () => {
+    expect(humanizeMessageStatus("WAITING_BALANCE")).toBe("Aguardando saldo");
+    expect(humanizeMessageStatus("WAITING_LIMIT")).toBe("Aguardando limite");
+    expect(isTerminalStatus("WAITING_BALANCE")).toBe(false);
+    expect(isTerminalStatus("CANCELED")).toBe(true);
+    expect(humanizeMessageStatus("CANCELED")).toBe("Cancelada");
+    expect(buildTimeline("CANCELED").map((step) => step.state)).toEqual([
+      "done",
+      "failed",
+      "pending",
+      "pending",
+    ]);
+  });
+
   it("humanizes provider statuses in Portuguese", () => {
     expect(humanizeMessageStatus("SENT_TO_PROVIDER")).toBe("Enviada");
     expect(humanizeMessageStatus("Entregue")).toBe("Entregue");
